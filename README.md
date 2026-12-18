@@ -27,7 +27,7 @@ The AI answers in the videos come from `openai/gpt-oss-120b` on Groq.
 | Apply for a savings account, credit card, personal loan or fixed deposit | Ticket inbox and replies, with the customer's rating once resolved | Deactivate users |
 | Work out the monthly payment of a loan or the maturity value of a deposit before applying | **Analyse with AI**: summary, sentiment, editable reply, next best actions | Audit log of sign-ins, decisions and changes, with filters |
 | Upload PAN, Aadhaar and address proof (PDF, JPG, PNG, up to 5 MB) | Analytics: volumes per day, approval rate, time to decision, outcomes by product, customer satisfaction, ticket priorities and sentiment over 7, 30 or 90 days | Export applications, tickets and the audit log as CSV |
-| Follow the status timeline, and withdraw an application that is not decided yet | | **Settings**: switch the AI provider between Groq, Amazon Bedrock and the sample engine, and test each one, with no redeploy |
+| Follow the status timeline, and withdraw an application that is not decided yet | | **Settings**: switch the AI provider between Groq, Amazon Bedrock and the sample engine, and test each one, with no redeploy. Turn quick demo sign-in on or off |
 | Raise support tickets and rate the help once a ticket is resolved | | |
 | Get notifications in the app and by email, and choose which ones are emailed | **Assess with AI**: risk signals, a risk level and a suggested decision with reasons for each application | |
 | **Ask BankAssist**: a chat assistant that answers from the products and the customer's own applications and tickets, and hands over to a support request when a person is needed | | |
@@ -91,6 +91,8 @@ Swagger is at <http://localhost:5080/swagger>. To try the API in Postman, import
 | Admin | `admin@bankassist.example` |
 
 All three use the password that `setup-local.sh` prints. It is random for each installation, so it is not in this repository. The live app has its own password, kept in Secrets Manager ([how to read it](docs/deployment.md)). [docs/samples](docs/samples) has sample KYC files to upload.
+
+An admin can also turn on **Quick demo sign-in** in Settings. The sign-in page then shows Customer, Agent and Admin buttons that open these accounts without a password, which is handy for a reviewer. The normal sign-in keeps working, and the same switch turns the buttons off again. It is off until an admin turns it on.
 
 ## Tests
 

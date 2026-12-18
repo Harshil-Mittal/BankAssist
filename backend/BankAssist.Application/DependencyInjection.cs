@@ -32,5 +32,6 @@ public static class DependencyInjection
         .AddScoped<TicketAnalysisService>()
         .AddScoped<HelpChatService>()
         .AddScoped<ApplicationAssessmentService>()
-        .AddScoped<Settings.AiSettingsService>();
+        .AddScoped<Settings.AiSettingsService>()
+        .AddScoped<Settings.DemoSignInSettings>();
 }

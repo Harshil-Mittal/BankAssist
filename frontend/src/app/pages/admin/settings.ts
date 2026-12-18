@@ -4,8 +4,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, sig
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { ApiService } from '../../core/api.service';
-import { AiProvider, AiProviderInfo, AiSettings, AiTestResult } from '../../core/models';
+import { AiProvider, AiProviderInfo, AiSettings, AiTestResult, DemoSignIn } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { LoadState } from '../../shared/load-state';
 import { modelName } from '../staff/ai-panel';
@@ -31,7 +32,7 @@ const ABOUT: Record<AiProvider, { name: string; text: string; missing: string }>
 /** Admin settings. The AI provider is kept on the server, so a change applies to everyone at once, with no redeploy. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, LoadState, MatButton, MatIcon, MatProgressBar],
+  imports: [DatePipe, LoadState, MatButton, MatIcon, MatProgressBar, MatSlideToggle],
   template: `
     <div class="page narrow">
       <div><h1>Settings</h1><p class="muted">Changes here apply to everyone straight away.</p></div>
@@ -83,6 +84,22 @@ const ABOUT: Record<AiProvider, { name: string; text: string; missing: string }>
           </div>
         }
       </section>
+
+      <section class="panel" aria-labelledby="demo-heading">
+        <h2 id="demo-heading">Quick demo sign-in</h2>
+        <p class="muted small intro">Adds Customer, Agent and Admin buttons to the sign-in page. They open the demo accounts
+          without a password, so anyone with the link can look around. The normal sign-in keeps working either way.</p>
+        <app-load-state [of]="demo" />
+        @if (demoSettings(); as demo) {
+          <div class="row">
+            <mat-slide-toggle [checked]="demo.enabled" [disabled]="savingDemo()" (change)="setDemo($event.checked)">
+              {{ demo.enabled ? 'On: the buttons are shown' : 'Off' }}</mat-slide-toggle>
+          </div>
+          @if (demo.changedAt) {
+            <p class="muted small footer">Last changed {{ demo.changedAt | date: 'd MMM y, h:mm a' }} by {{ demo.changedBy }}.</p>
+          }
+        }
+      </section>
     </div>
   `,
   styles: `
@@ -120,6 +137,10 @@ export class Settings {
   protected readonly testing = signal<AiProvider | null>(null);
   protected readonly tests = signal<Partial<Record<AiProvider, AiTestResult>>>({});
 
+  protected readonly demo = httpResource<DemoSignIn>(() => '/api/v1/settings/demo-sign-in');
+  protected readonly demoSettings = computed(() => (this.demo.hasValue() ? this.demo.value() : undefined));
+  protected readonly savingDemo = signal(false);
+
   protected readonly info = (provider: AiProvider) => ABOUT[provider];
   protected readonly model = modelName;
   protected readonly seconds = (result: AiTestResult) => (result.milliseconds / 1000).toFixed(1);
@@ -147,6 +168,19 @@ export class Settings {
       this.toast.error(error);
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  protected async setDemo(enabled: boolean) {
+    this.savingDemo.set(true);
+    try {
+      this.demo.set(await this.api.setDemoSignIn(enabled));
+      this.toast.show(enabled ? 'Quick demo sign-in is on.' : 'Quick demo sign-in is off.');
+    } catch (error) {
+      this.toast.error(error);
+      this.demo.reload();
+    } finally {
+      this.savingDemo.set(false);
     }
   }
 }

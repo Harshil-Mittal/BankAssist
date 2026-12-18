@@ -55,6 +55,11 @@ export class AuthService {
     return response.session ? this.begin(response.session) : null;
   }
 
+  /** Quick demo sign-in: opens the seeded account for the role with no password, while an admin has it turned on. */
+  async demoLogin(role: 'customer' | 'agent' | 'admin'): Promise<User> {
+    return this.begin(await firstValueFrom(this.http.post<AuthResponse>(`/api/v1/auth/demo/${role}`, {})));
+  }
+
   /** The API ends every other session and starts a new one here, so the tokens are replaced. */
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     this.begin(await firstValueFrom(this.http.post<AuthResponse>('/api/v1/auth/change-password', { currentPassword, newPassword })));

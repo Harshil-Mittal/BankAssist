@@ -121,4 +121,5 @@ export interface AuditEntry {
 export type AiProvider = 'Sample' | 'Groq' | 'Bedrock';
 export interface AiProviderInfo { provider: AiProvider; configured: boolean; model: string; }
 export interface AiSettings { provider: AiProvider; changedAt: string | null; changedBy: string | null; providers: AiProviderInfo[]; }
+export interface DemoSignIn { enabled: boolean; changedAt: string | null; changedBy: string | null; }
 export interface AiTestResult { provider: AiProvider; succeeded: boolean; message: string; modelId: string | null; milliseconds: number; }

@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, signal, viewChild } from '@angular/core';
+import { httpResource } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
@@ -11,7 +13,7 @@ import { AuthLayout } from '../../shared/auth-layout';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AuthLayout, MatButtonModule, MatFormFieldModule, MatInput, ReactiveFormsModule, RouterLink],
+  imports: [AuthLayout, MatButtonModule, MatFormFieldModule, MatIcon, MatInput, ReactiveFormsModule, RouterLink],
   template: `
     <app-auth-layout lead="Online banking">
       @if (!codeSent()) {
@@ -33,6 +35,17 @@ import { AuthLayout } from '../../shared/auth-layout';
           <button matButton="filled" type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
           <p class="muted">New to BankAssist? <a routerLink="/register" [queryParams]="{ returnUrl: returnUrl() }">Open an account</a></p>
         </form>
+        @if (demoOn()) {
+          <section class="demo" aria-labelledby="demo-title">
+            <p class="divider" id="demo-title"><span>Or try a demo account</span></p>
+            <div class="demo-buttons">
+              @for (account of demoAccounts; track account.role) {
+                <button matButton="outlined" type="button" (click)="demo(account.role)" [disabled]="busy()">
+                  <mat-icon>{{ account.icon }}</mat-icon>{{ account.label }}</button>
+              }
+            </div>
+          </section>
+        }
       } @else {
         <form class="stack" novalidate (submit)="$event.preventDefault(); verify()">
           <h1>Check your email</h1>
@@ -57,6 +70,12 @@ import { AuthLayout } from '../../shared/auth-layout';
     form { width: 100%; }
     button[type=submit] { height: 44px; }
     .forgot { justify-self: end; margin-top: -14px; font-size: .9rem; }
+    .demo { margin-top: 22px; }
+    .divider { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--muted); font-size: .85rem; }
+    .divider::before, .divider::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+    .demo-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .demo-buttons button { height: 40px; }
+    @media (max-width: 420px) { .demo-buttons { grid-template-columns: minmax(0, 1fr); } }
     .code { letter-spacing: .4em; font-variant-numeric: tabular-nums; font-size: 1.2rem; }
   `,
 })
@@ -79,8 +98,31 @@ export class Login {
   protected readonly problem = signal('');
   protected readonly error = fieldError;
 
+  private readonly demoStatus = httpResource<{ enabled: boolean }>(() => '/api/v1/auth/demo');
+  /** Quick demo sign-in, shown only while an admin has it turned on in Settings. */
+  protected readonly demoOn = computed(() => this.demoStatus.hasValue() && this.demoStatus.value().enabled);
+  protected readonly demoAccounts = [
+    { role: 'customer', label: 'Customer', icon: 'person' },
+    { role: 'agent', label: 'Agent', icon: 'support_agent' },
+    { role: 'admin', label: 'Admin', icon: 'admin_panel_settings' },
+  ] as const;
+
   constructor() {
     effect(() => this.codeInput()?.nativeElement.focus());
+  }
+
+  protected async demo(role: 'customer' | 'agent' | 'admin'): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.problem.set('');
+    try {
+      await this.auth.demoLogin(role);
+      await this.router.navigateByUrl(this.returnUrl() ?? this.auth.home);
+    } catch (error) {
+      this.problem.set(errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async submit(): Promise<void> {

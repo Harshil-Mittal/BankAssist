@@ -1,5 +1,6 @@
 using BankAssist.Api.Infrastructure;
 using BankAssist.Application.Auth;
+using BankAssist.Application.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -15,9 +16,11 @@ public sealed record AuthResponse(string AccessToken, DateTime ExpiresAt, UserDt
 /// </summary>
 public sealed record LoginResponse(bool CodeRequired, AuthResponse? Session);
 
+public sealed record DemoSignInStatus(bool Enabled);
+
 [ApiController]
 [Route("api/v1/auth")]
-public sealed class AuthController(IAuthService auth, IWebHostEnvironment environment) : ControllerBase
+public sealed class AuthController(IAuthService auth, DemoSignInSettings demo, IWebHostEnvironment environment) : ControllerBase
 {
     private const string CookieName = "bankassist_refresh";
 
@@ -35,6 +38,14 @@ public sealed class AuthController(IAuthService auth, IWebHostEnvironment enviro
         await auth.LoginAsync(request, ct) is { Session: { } session }
             ? new LoginResponse(false, Respond(session))
             : new LoginResponse(true, null);
+
+    /// <summary>Whether the sign-in page shows the quick demo sign-in buttons.</summary>
+    [HttpGet("demo"), AllowAnonymous]
+    public async Task<DemoSignInStatus> DemoStatus(CancellationToken ct) => new(await demo.IsEnabledAsync(ct));
+
+    /// <summary>Signs in to the seeded customer, agent or admin account with no password. Only while quick demo sign-in is on.</summary>
+    [HttpPost("demo/{role}"), AllowAnonymous, EnableRateLimiting(RateLimits.Login)]
+    public async Task<ActionResult<AuthResponse>> DemoLogin(string role, CancellationToken ct) => Respond(await auth.DemoLoginAsync(role, ct));
 
     /// <summary>Emails a password reset link if the account exists. The response is the same either way.</summary>
     [HttpPost("forgot-password"), AllowAnonymous, EnableRateLimiting(RateLimits.Login)]

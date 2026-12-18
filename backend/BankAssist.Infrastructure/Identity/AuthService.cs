@@ -3,6 +3,7 @@ using BankAssist.Application.Audit;
 using BankAssist.Application.Auth;
 using BankAssist.Application.Common;
 using BankAssist.Application.Notifications;
+using BankAssist.Application.Settings;
 using BankAssist.Domain.Entities;
 using BankAssist.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -15,7 +16,7 @@ namespace BankAssist.Infrastructure.Identity;
 internal sealed class AuthService(
     AppDbContext db, UserManager<AppUser> users, TokenFactory tokens, IOptions<JwtOptions> options,
     IOptions<AppOptions> app, ICurrentUser currentUser, NotificationPublisher publisher, AuditLog audit,
-    TimeProvider time, ILogger<AuthService> logger) : IAuthService
+    DemoSignInSettings demo, TimeProvider time, ILogger<AuthService> logger) : IAuthService
 {
     private const string BadCredentials = "The email or password is incorrect, or the account is temporarily locked.";
     private const string BadCode = "The sign-in code is incorrect or has expired. Sign in again to get a new code.";
@@ -96,6 +97,24 @@ internal sealed class AuthService(
         audit.RecordFor(user.Id, user.FullName, AuditActions.SignedIn,
             user.TwoFactorEnabled ? "Signed in with an emailed code." : "Signed in.", "User", user.Id);
         return new LoginResult(await IssueAsync(user, Guid.NewGuid(), time.UtcNow().AddDays(options.Value.RefreshTokenDays), ct));
+    }
+
+    public async Task<AuthSession> DemoLoginAsync(string role, CancellationToken ct)
+    {
+        if (!await demo.IsEnabledAsync(ct)) throw new AuthenticationFailedException("Quick demo sign-in is turned off. Sign in with an email and password.");
+        var email = role.ToLowerInvariant() switch
+        {
+            "customer" => Persistence.DataSeeder.CustomerEmail,
+            "agent" => Persistence.DataSeeder.AgentEmail,
+            "admin" => Persistence.DataSeeder.AdminEmail,
+            _ => throw new InvalidInputException(nameof(role), "Choose customer, agent or admin.")
+        };
+        var user = await users.FindByEmailAsync(email)
+            ?? throw new AuthenticationFailedException("The demo account does not exist on this server.");
+        if (!user.IsActive) throw new AuthenticationFailedException("This demo account has been deactivated.");
+
+        audit.RecordFor(user.Id, user.FullName, AuditActions.SignedIn, "Signed in with quick demo sign-in.", "User", user.Id);
+        return await IssueAsync(user, Guid.NewGuid(), time.UtcNow().AddDays(options.Value.RefreshTokenDays), ct);
     }
 
     private async Task FailSignInAsync(AppUser? user, string email, string reason, CancellationToken ct)

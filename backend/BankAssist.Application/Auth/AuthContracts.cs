@@ -27,6 +27,8 @@ public interface IAuthService
 {
     Task<AuthSession> RegisterAsync(RegisterRequest request, CancellationToken ct);
     Task<LoginResult> LoginAsync(LoginRequest request, CancellationToken ct);
+    /// <summary>Signs in to a seeded demo account ("Customer", "Agent" or "Admin") with no password, when quick demo sign-in is on.</summary>
+    Task<AuthSession> DemoLoginAsync(string role, CancellationToken ct);
     /// <summary>Emails a reset link if the account exists. Says nothing either way, so emails cannot be probed.</summary>
     Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken ct);
     /// <summary>Sets a new password and ends every session of the account.</summary>
