@@ -1,0 +1,16 @@
+.choices { display: grid; gap: 10px; margin: 4px 0 18px; }
+.choices label {
+  display: flex; gap: 14px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+  &:hover { border-color: var(--line-strong); }
+  &.on { border-color: var(--accent); background: var(--accent-soft); }
+  mat-icon { color: var(--brand); flex: none; }
+  span { display: grid; }
+  input { accent-color: var(--accent); width: 18px; height: 18px; flex: none; }
+}
+form { padding-top: 8px; }
+.lead { margin-bottom: 8px; }
+.file { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line); }
+.file .grow { flex: 1 1 200px; display: grid; min-width: 0; overflow-wrap: anywhere; }
+.error { color: var(--bad); }
+.row { margin-top: 16px; }
+.notice { margin-top: 16px; }

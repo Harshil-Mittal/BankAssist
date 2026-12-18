@@ -1,0 +1,90 @@
+<div class="page narrow">
+  <div><h1>Apply for a product</h1><p class="muted">You can review everything before you submit.</p></div>
+
+  <app-load-state [of]="products" />
+  <app-load-state [of]="profile" />
+
+  @if (profile.hasValue() && products.hasValue()) {
+    @if (!profile.value().isComplete) {
+      <div class="panel stack">
+        <h2>First, complete your profile</h2>
+        <p>We need your date of birth, contact details, address and PAN before you can apply. We will bring you back here afterwards.</p>
+        <div><a matButton="filled" routerLink="/app/profile" [queryParams]="{ returnUrl: returnUrl() }">Complete profile</a></div>
+      </div>
+    } @else {
+      <mat-stepper class="panel flush" orientation="vertical" linear>
+        <mat-step [stepControl]="choice" label="Product">
+          <div class="choices" role="radiogroup" aria-label="Product">
+            @for (item of products.value(); track item.id) {
+              <label [class.on]="chosen()?.id === item.id">
+                <input type="radio" name="product" [value]="item.id" [formControl]="choice">
+                <mat-icon>{{ icons[item.type] }}</mat-icon>
+                <span><strong>{{ item.name }}</strong><span class="muted small">{{ item.eligibility }}</span></span>
+              </label>
+            }
+          </div>
+          <button matButton="filled" matStepperNext type="button" [disabled]="!chosen()">Continue</button>
+        </mat-step>
+
+        <mat-step [stepControl]="details" label="Details">
+          <form [formGroup]="details">
+            <div class="form-grid">
+              @if (asksAmount() && chosen(); as item) {
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>{{ amountLabel() }}</mat-label>
+                  <span matTextPrefix>₹&nbsp;</span><input matInput type="number" formControlName="requestedAmount" inputmode="decimal">
+                  <mat-hint>{{ item.minAmount | currency: 'INR' : 'symbol' : '1.0-0' }} to {{ item.maxAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</mat-hint>
+                  <mat-error>{{ error(details.controls.requestedAmount) }}</mat-error>
+                </mat-form-field>
+              }
+              @if (needsTerm()) {
+                <mat-form-field><mat-label>Term in months</mat-label><input matInput type="number" formControlName="tenureMonths" inputmode="numeric">
+                  <mat-error>{{ error(details.controls.tenureMonths) }}</mat-error></mat-form-field>
+              }
+              <mat-form-field><mat-label>Annual income</mat-label>
+                <span matTextPrefix>₹&nbsp;</span><input matInput type="number" formControlName="annualIncome" inputmode="decimal">
+                <mat-error>{{ error(details.controls.annualIncome) }}</mat-error></mat-form-field>
+              <mat-form-field><mat-label>Employment</mat-label>
+                <mat-select formControlName="employmentType">@for (type of employmentTypes; track type) { <mat-option [value]="type">{{ type | label }}</mat-option> }</mat-select>
+                <mat-error>{{ error(details.controls.employmentType) }}</mat-error></mat-form-field>
+              <mat-form-field class="full"><mat-label>Purpose (optional)</mat-label><input matInput formControlName="purpose" maxlength="300"></mat-form-field>
+            </div>
+          </form>
+          <div class="row"><button matButton="filled" matStepperNext type="button">Continue</button><button matButton matStepperPrevious type="button">Back</button></div>
+        </mat-step>
+
+        <mat-step label="Documents">
+          <p class="muted lead">PDF, JPG or PNG, up to 5 MB each. You can also add documents after you apply, but we need all three to decide.</p>
+          @for (type of kycTypes; track type) {
+            <div class="file">
+              <div class="grow"><strong>{{ type | label }}</strong>
+                @if (files()[type]; as file) { <span class="small">{{ file.name }}</span> } @else { <span class="small muted">No file chosen</span> }
+                @if (fileErrors()[type]; as message) { <span class="small error" role="alert">{{ message }}</span> }
+              </div>
+              @if (files()[type]) { <button matButton type="button" (click)="drop(type)" [attr.aria-label]="'Remove ' + (type | label)">Remove</button> }
+              <button matButton="outlined" type="button" (click)="picker.click()" [attr.aria-label]="'Choose file for ' + (type | label)">{{ files()[type] ? 'Replace' : 'Choose file' }}</button>
+              <input #picker hidden type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="pick(type, $event)">
+            </div>
+          }
+          <div class="row"><button matButton="filled" matStepperNext type="button">Continue</button><button matButton matStepperPrevious type="button">Back</button></div>
+        </mat-step>
+
+        <mat-step label="Review and submit">
+          <dl class="facts">
+            <div><dt>Product</dt><dd>{{ chosen()?.name }}</dd></div>
+            @if (details.value.requestedAmount) { <div><dt>Amount</dt><dd>{{ details.value.requestedAmount | currency: 'INR' : 'symbol' : '1.0-2' }}</dd></div> }
+            @if (details.value.tenureMonths) { <div><dt>Term</dt><dd>{{ details.value.tenureMonths }} months</dd></div> }
+            <div><dt>Annual income</dt><dd>{{ details.value.annualIncome | currency: 'INR' : 'symbol' : '1.0-2' }}</dd></div>
+            <div><dt>Employment</dt><dd>{{ details.value.employmentType | label }}</dd></div>
+            @if (details.value.purpose) { <div><dt>Purpose</dt><dd>{{ details.value.purpose }}</dd></div> }
+            <div><dt>Applicant</dt><dd>{{ profile.value().fullName }}, PAN {{ profile.value().panMasked }}</dd></div>
+            @for (type of kycTypes; track type) { <div><dt>{{ type | label }}</dt><dd>{{ files()[type]?.name ?? 'To be added later' }}</dd></div> }
+          </dl>
+          @if (problem()) { <div class="notice bad" role="alert">{{ problem() }}</div> }
+          <div class="row"><button matButton="filled" type="button" (click)="submit()" [disabled]="busy()">{{ busy() ? 'Submitting…' : 'Submit application' }}</button>
+            <button matButton matStepperPrevious type="button" [disabled]="busy()">Back</button></div>
+        </mat-step>
+      </mat-stepper>
+    }
+  }
+</div>

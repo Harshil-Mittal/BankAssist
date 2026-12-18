@@ -1,0 +1,54 @@
+<section class="hero">
+  <div class="inner">
+    <div class="pitch">
+      <p class="eyebrow">Savings · Cards · Loans · Deposits</p>
+      <h1>Apply online and see where your application stands.</h1>
+      <p class="lead">Upload your KYC documents once. Every status change is recorded with the date, the officer and the reason, and we notify you by email.</p>
+      <div class="row">
+        @if (auth.user()) {
+          <a matButton="filled" class="cta" [routerLink]="auth.home">Go to your dashboard</a>
+        } @else {
+          <a matButton="filled" class="cta" routerLink="/register">Open an account</a>
+        }
+        <a matButton="outlined" class="cta" routerLink="/products">Compare products</a>
+      </div>
+    </div>
+
+    <aside class="quick" aria-labelledby="quick">
+      <h2 id="quick">{{ auth.user() ? 'Your banking' : 'Existing customer?' }}</h2>
+      <nav>
+        @if (auth.user()) {
+          <a [routerLink]="auth.home"><mat-icon>dashboard</mat-icon><span><strong>Dashboard</strong><span class="muted small">Applications, requests and updates</span></span><mat-icon class="go">chevron_right</mat-icon></a>
+        } @else {
+          <a routerLink="/login"><mat-icon>login</mat-icon><span><strong>Sign in</strong><span class="muted small">Track an application or raise a request</span></span><mat-icon class="go">chevron_right</mat-icon></a>
+        }
+        <a routerLink="/products"><mat-icon>account_balance</mat-icon><span><strong>Products and rates</strong><span class="muted small">Eligibility and amounts for each product</span></span><mat-icon class="go">chevron_right</mat-icon></a>
+        @if (!auth.user() || auth.role() === 'Customer') {
+          <a [routerLink]="auth.user() ? '/app/tickets/new' : '/login'"><mat-icon>support_agent</mat-icon><span><strong>Contact support</strong><span class="muted small">Write to us about any application</span></span><mat-icon class="go">chevron_right</mat-icon></a>
+        }
+      </nav>
+    </aside>
+  </div>
+</section>
+
+<div class="page">
+  <section class="stack" aria-labelledby="products">
+    <div><h2 id="products">Products</h2><p class="muted">Rates are per year. Final terms depend on your eligibility.</p></div>
+    <app-product-grid />
+  </section>
+
+  <section class="panel" aria-labelledby="how">
+    <h2 id="how">How applying works</h2>
+    <ol class="steps">
+      <li><h3>Complete your profile</h3><p class="muted">Enter your details once. Your PAN is masked from then on.</p></li>
+      <li><h3>Apply and upload documents</h3><p class="muted">PAN, Aadhaar and address proof as PDF, JPG or PNG, up to 5 MB each. Files are encrypted and kept private.</p></li>
+      <li><h3>Track the decision</h3><p class="muted">See who changed the status, when and why. We notify you in the app and by email.</p></li>
+    </ol>
+  </section>
+
+  <section class="facts" aria-label="Service">
+    <div><mat-icon>lock</mat-icon><h3>Private documents</h3><p class="muted">KYC files are stored encrypted. Only the officer handling your application can open them, through a link that expires in five minutes.</p></div>
+    <div><mat-icon>history</mat-icon><h3>A full record</h3><p class="muted">Each decision on your application is logged with remarks, so you never have to call to ask what happened.</p></div>
+    <div><mat-icon>support_agent</mat-icon><h3>Support from our team</h3><p class="muted">Our officers read and answer every request. Your PAN, Aadhaar, phone number and email are masked in the tools they use to prepare replies.</p></div>
+  </section>
+</div>

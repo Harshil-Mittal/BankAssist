@@ -1,0 +1,53 @@
+<a class="skip" href="#main" (click)="$event.preventDefault(); main.focus()">Skip to content</a>
+
+@if (auth.user()) {
+  <aside>
+    <a class="brand" [routerLink]="auth.home"><img src="favicon.svg" alt="" width="28" height="28"> BankAssist</a>
+    <nav aria-label="Main">
+      <span class="section">{{ auth.role() === 'Customer' ? 'Banking' : 'Workspace' }}</span>
+      @for (link of links(); track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: !!link.exact }"><mat-icon>{{ link.icon }}</mat-icon>{{ link.text }}</a>
+      }
+    </nav>
+  </aside>
+}
+
+<div class="body">
+  <header>
+    <div class="bar">
+      <button matIconButton class="menu-button" type="button" aria-label="Menu" [matMenuTriggerFor]="navMenu"><mat-icon>menu</mat-icon></button>
+      <mat-menu #navMenu="matMenu">
+        @for (link of links(); track link.path) { <a mat-menu-item [routerLink]="link.path"><mat-icon>{{ link.icon }}</mat-icon>{{ link.text }}</a> }
+      </mat-menu>
+
+      <a class="brand" [class.mobile-only]="auth.user()" [routerLink]="auth.home"><img src="favicon.svg" alt="" width="28" height="28"> BankAssist</a>
+
+      @if (!auth.user()) {
+        <nav aria-label="Main">
+          @for (link of links(); track link.path) { <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.text }}</a> }
+        </nav>
+      }
+
+      <span class="spacer"></span>
+
+      @if (auth.user(); as user) {
+        <app-notification-bell />
+        <button matButton class="account" type="button" [matMenuTriggerFor]="userMenu" [attr.aria-label]="'Account: ' + user.fullName">
+          <span class="who-cell"><app-avatar [name]="user.fullName" /><span class="name">{{ user.fullName }}</span></span>
+        </button>
+        <mat-menu #userMenu="matMenu" xPosition="before">
+          <div class="who"><strong>{{ user.fullName }}</strong><span class="muted small">{{ user.email }}</span><span class="muted small">{{ user.role }}</span></div>
+          @if (user.role === 'Customer') { <a mat-menu-item routerLink="/app/profile"><mat-icon>person</mat-icon>Profile</a> }
+          <button mat-menu-item type="button" (click)="auth.logout()"><mat-icon>logout</mat-icon>Sign out</button>
+        </mat-menu>
+      } @else {
+        <a matButton class="plain" routerLink="/login">Sign in</a>
+        <a matButton="filled" routerLink="/register">Open an account</a>
+      }
+    </div>
+  </header>
+
+  <main #main tabindex="-1"><router-outlet /></main>
+
+  <footer><div><span>© BankAssist</span><span>Demonstration project by Harshil Mittal. Not a real bank: please upload sample documents only.</span></div></footer>
+</div>
