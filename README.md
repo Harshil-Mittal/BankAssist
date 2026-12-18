@@ -1,0 +1,147 @@
+# BankAssist
+
+A customer banking app with an AI assistant for support agents. Customers apply for products, upload KYC documents and follow every decision. Agents review applications and answer tickets, with a summary, a sentiment score, a suggested reply and next actions from Claude on Amazon Bedrock.
+
+**Author:** Harshil Mittal
+
+**Live app:** <https://d1o8p1qm52x2o8.cloudfront.net> (until the assessment ends)
+
+![Home page](docs/screenshots/home.png)
+
+## Features
+
+| Customer | Agent | Admin |
+|---|---|---|
+| Register, sign in, manage a profile | Application queue with search, filters and paging | Everything an agent can do |
+| Apply for a savings account, credit card, personal loan or fixed deposit | View, verify or reject each KYC document | Add, edit, hide and delete products |
+| Upload PAN, Aadhaar and address proof (PDF, JPG, PNG, up to 5 MB) | Move an application forward or reject it with remarks | Create agents and admins |
+| Follow the status timeline | Ticket inbox and replies | Deactivate users |
+| Get notifications in the app and by email | **Analyse with AI**: summary, sentiment, editable reply, next best actions | |
+| Raise support tickets | | |
+
+The AI only drafts. An agent always reviews, edits and sends the reply.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    user([Browser]) -->|HTTPS| cf[CloudFront]
+    cf -->|pages| web[(S3: Angular app)]
+    cf -->|/api| api[.NET 10 API<br/>Elastic Beanstalk]
+    api --> db[(RDS PostgreSQL)]
+    api -->|KYC files| kyc[(S3: private, SSE-KMS)]
+    user -.->|5-minute signed link| kyc
+    api -->|emails| ses[SES]
+    api -->|masked ticket text| ai[Bedrock: Claude]
+    api --> sm[Secrets Manager]
+    api --> cw[CloudWatch Logs]
+```
+
+| Part | Technology |
+|---|---|
+| Web app | Angular 22 (standalone components, signals), Angular Material, TypeScript |
+| API | .NET 10, Clean Architecture, EF Core 10, ASP.NET Core Identity, JWT, FluentValidation, Serilog, Swagger |
+| Database | PostgreSQL |
+| AI | Claude on Amazon Bedrock, through the Converse API |
+| Hosting | CloudFront, S3, Elastic Beanstalk, RDS, SES, Secrets Manager, CloudWatch, described in one CloudFormation template |
+
+More: [architecture and design decisions](docs/architecture.md), [deployment](docs/deployment.md), [demo script](docs/demo-script.md), [presentation outline](docs/presentation-outline.md).
+
+## Run it locally
+
+You need the .NET 10 SDK, Node.js 26 and PostgreSQL ([Postgres.app](https://postgresapp.com) on a Mac), with `psql` on your path. No AWS account is needed: files and emails go to `backend/BankAssist.Api/App_Data`, and a stand-in plays the AI.
+
+```bash
+./scripts/setup-local.sh                        # once: creates the database and secrets, prints the demo password
+dotnet run --project backend/BankAssist.Api     # API on http://localhost:5080
+```
+
+In a second terminal:
+
+```bash
+cd frontend
+npm ci
+npm start                                       # app on http://localhost:4200
+```
+
+The API creates the tables and the demo data when it starts. The first time, Postgres.app asks whether the app may connect: click **Allow**.
+
+Swagger is at <http://localhost:5080/swagger>. To try the API in Postman, import [docs/BankAssist.postman_collection.json](docs/BankAssist.postman_collection.json).
+
+### Demo accounts
+
+| Role | Email |
+|---|---|
+| Customer | `customer@bankassist.example` |
+| Agent | `agent@bankassist.example` |
+| Admin | `admin@bankassist.example` |
+
+All three use the password that `setup-local.sh` prints. It is random for each installation, so it is not in this repository. The live app has its own password, kept in Secrets Manager ([how to read it](docs/deployment.md)). [docs/samples](docs/samples) has sample KYC files to upload.
+
+## Tests
+
+```bash
+dotnet test backend/BankAssist.slnx     # 108 tests
+cd frontend && npx ng test --watch=false # 19 tests
+```
+
+The API tests start the real application in memory and call it over HTTP, so they cover routing, sign-in, policies and validation together. They use EF InMemory by default. To run the same tests on PostgreSQL:
+
+```bash
+BANKASSIST_TEST_DB="Host=localhost;Username=$(whoami)" dotnet test backend/BankAssist.slnx
+```
+
+## Settings
+
+Set these as environment variables (`Section__Key`) or .NET user secrets (`Section:Key`).
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `ConnectionStrings__Default` | PostgreSQL connection | set by `setup-local.sh` |
+| `Jwt__Key` | Signing key, at least 32 characters. **Secret** | set by `setup-local.sh` |
+| `Seed__DemoPassword` | Password of the demo accounts. Without it they are not created. **Secret** | set by `setup-local.sh` |
+| `DbPassword` | Database password, if it is not in the connection string. **Secret** | none |
+| `OriginVerify` | If set, only requests with this `X-Origin-Verify` header are accepted. **Secret** | none |
+| `Aws__SecretId` | Secrets Manager secret that holds the four secrets above | none |
+| `Database__MigrateOnStartup` | Update the tables and add demo data at startup | `true` in development only |
+| `Storage__Provider`, `Storage__BucketName` | `Local` or `S3`, and the bucket | `Local` |
+| `Email__Provider`, `Email__FromAddress` | `Local` or `Ses`, and the verified sender | `Local` |
+| `Ai__Provider`, `Ai__ModelId`, `Ai__Region` | `Fake` or `Bedrock`, the inference profile and its region | `Fake` |
+| `Cors__AllowedOrigins__0` | Address of the web app | `http://localhost:4200` in development |
+| `Swagger__Enabled` | Show Swagger | `true` in development only |
+
+## Deploy to AWS
+
+```bash
+SENDER_EMAIL=you@example.com ./deploy/deploy.sh    # creates everything, about 25 minutes
+./deploy/teardown.sh                               # deletes everything
+```
+
+This costs about 1.20 USD a day while it exists. Read [docs/deployment.md](docs/deployment.md) first: it covers the AWS account, SES, Bedrock access and costs.
+
+## Project structure
+
+```
+backend/
+  BankAssist.Domain/          entities and business rules, no dependencies
+  BankAssist.Application/     use cases, validation, interfaces for outside services
+  BankAssist.Infrastructure/  EF Core, Identity, S3, SES, Bedrock, Secrets Manager
+  BankAssist.Api/             controllers, security, startup
+  BankAssist.Tests/
+frontend/src/app/
+  core/                       API client, sign-in, guards, interceptor
+  pages/                      public, customer, staff and admin pages
+  shared/                     reusable components
+deploy/                       CloudFormation template and scripts
+docs/                         architecture, deployment, demo, samples, screenshots
+```
+
+## Screenshots
+
+| | |
+|---|---|
+| **AI assistant**<br>![AI panel](docs/screenshots/ai-panel.png) | **Application review**<br>![Review](docs/screenshots/review.png) |
+| **Application status.** A refused file is reported and can be uploaded again<br>![Application](docs/screenshots/application.png) | **Apply wizard**<br>![Apply](docs/screenshots/apply-wizard.png) |
+| **Notifications**<br>![Notifications](docs/screenshots/notifications.png) | **Product management**<br>![Products](docs/screenshots/admin-products.png) |
+
+<img src="docs/screenshots/mobile.png" alt="Application page on a phone" width="260">
