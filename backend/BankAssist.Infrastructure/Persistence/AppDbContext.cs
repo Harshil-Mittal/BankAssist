@@ -26,6 +26,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SupportTicket> Tickets => Set<SupportTicket>();
     public DbSet<AiInsight> AiInsights => Set<AiInsight>();
     public DbSet<ApplicationAssessment> ApplicationAssessments => Set<ApplicationAssessment>();
+    public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     /// <summary>Keys for password reset links, kept here so that links survive a restart or a new server.</summary>
@@ -133,6 +134,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             e.Property(m => m.AuthorName).HasMaxLength(100);
             e.Property(m => m.Body).HasMaxLength(4000);
+        });
+
+        builder.Entity<AppSetting>(e =>
+        {
+            e.HasKey(s => s.Key);
+            e.Property(s => s.Key).HasMaxLength(100);
+            e.Property(s => s.Value).HasMaxLength(500);
+            e.Property(s => s.UpdatedByName).HasMaxLength(200);
         });
 
         builder.Entity<ApplicationAssessment>(e =>

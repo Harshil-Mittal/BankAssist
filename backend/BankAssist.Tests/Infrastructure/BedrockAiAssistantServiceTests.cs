@@ -8,7 +8,6 @@ using BankAssist.Domain.Enums;
 using BankAssist.Infrastructure.Assistant;
 using BankAssist.Tests.Application;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 
 namespace BankAssist.Tests.Infrastructure;
 
@@ -62,8 +61,8 @@ public class BedrockAiAssistantServiceTests
         bedrock.FirstPrompt!.Split("</ticket_data>").Should().HaveCount(2, "only the real closing tag may appear");
     }
 
-    private static BedrockAiAssistantService Service(IAmazonBedrockRuntime bedrock) =>
-        new(bedrock, Options.Create(new AiOptions()), NullLogger<BedrockAiAssistantService>.Instance);
+    private static ModelTicketAssistant Service(IAmazonBedrockRuntime bedrock) =>
+        new(new BedrockConverse(bedrock, new AiOptions(), NullLogger.Instance));
 
     /// <summary>Gives the prepared answers in order, then fails as AWS would.</summary>
     private sealed class StubBedrock(params string[] answers)

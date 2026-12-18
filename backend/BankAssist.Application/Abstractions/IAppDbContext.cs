@@ -14,6 +14,7 @@ public interface IAppDbContext
     DbSet<SupportTicket> Tickets { get; }
     DbSet<AiInsight> AiInsights { get; }
     DbSet<ApplicationAssessment> ApplicationAssessments { get; }
+    DbSet<AppSetting> AppSettings { get; }
     DbSet<AuditEntry> AuditEntries { get; }
     DbSet<NotificationPreference> NotificationPreferences { get; }
     Task<int> SaveChangesAsync(CancellationToken ct = default);

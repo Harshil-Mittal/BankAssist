@@ -25,7 +25,7 @@ export const actionLabel = (action: string) => {
 };
 const AREAS: Record<string, string> = {
   auth: 'Sign-in and security', user: 'Users', application: 'Applications', document: 'Documents',
-  ticket: 'Tickets', product: 'Products', data: 'Data',
+  ticket: 'Tickets', product: 'Products', data: 'Data', settings: 'Settings',
 };
 
 /** A yyyy-mm-dd day from a date input, as the instant this device's midnight falls on. */

@@ -31,13 +31,14 @@ public static class AuditActions
     public const string ProductUpdated = "product.updated";
     public const string ProductDeleted = "product.deleted";
     public const string DataExported = "data.exported";
+    public const string AiProviderChanged = "settings.ai_provider_changed";
 
     public static readonly IReadOnlyList<string> All =
     [
         Registered, SignedIn, SignInFailed, PasswordResetRequested, PasswordReset, PasswordChanged,
         TwoFactorEnabled, TwoFactorDisabled, StaffCreated, UserActivated, UserDeactivated,
         ApplicationSubmitted, ApplicationStatusChanged, ApplicationWithdrawn, ApplicationAssessed, DocumentUploaded, DocumentViewed, DocumentReviewed,
-        TicketCreated, TicketUpdated, TicketRated, ProductCreated, ProductUpdated, ProductDeleted, DataExported
+        TicketCreated, TicketUpdated, TicketRated, ProductCreated, ProductUpdated, ProductDeleted, DataExported, AiProviderChanged
     ];
 }
 

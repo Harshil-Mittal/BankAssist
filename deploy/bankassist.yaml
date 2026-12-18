@@ -28,8 +28,9 @@ Parameters:
     Description: JSON secret with DbPassword, OriginVerify, Jwt:Key and Seed:DemoPassword. deploy.sh creates it.
   AiProvider:
     Type: String
-    Default: Bedrock
-    AllowedValues: [Bedrock, Fake]
+    Default: Sample
+    AllowedValues: [Sample, Groq, Bedrock, Fake]
+    Description: Provider used until an admin picks one in Settings. Groq needs Ai:Groq:ApiKey in the app secret.
   AiRegion:
     Type: String
     Default: ap-southeast-2

@@ -50,6 +50,7 @@ export const routes: Routes = [
       { path: 'products', title: 'Manage products | BankAssist', loadComponent: () => import('./pages/admin/manage-products').then((m) => m.ManageProducts) },
       { path: 'users', title: 'Manage users | BankAssist', loadComponent: () => import('./pages/admin/manage-users').then((m) => m.ManageUsers) },
       { path: 'audit', title: 'Audit log | BankAssist', loadComponent: () => import('./pages/admin/audit-log').then((m) => m.AuditLog) },
+      { path: 'settings', title: 'Settings | BankAssist', loadComponent: () => import('./pages/admin/settings').then((m) => m.Settings) },
     ],
   },
   { path: '**', title: 'Page not found | BankAssist', loadComponent: () => import('./pages/not-found').then((m) => m.NotFound) },

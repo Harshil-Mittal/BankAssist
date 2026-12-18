@@ -24,7 +24,7 @@ const AGENT: NavLink[] = [
   { path: '/agent/analytics', text: 'Analytics', icon: 'insights' },
 ];
 const ADMIN: NavLink[] = [...AGENT, { path: '/admin/products', text: 'Products', icon: 'storefront' }, { path: '/admin/users', text: 'Users', icon: 'group' },
-  { path: '/admin/audit', text: 'Audit log', icon: 'history' },
+  { path: '/admin/audit', text: 'Audit log', icon: 'history' }, { path: '/admin/settings', text: 'Settings', icon: 'settings' },
 ];
 
 @Component({

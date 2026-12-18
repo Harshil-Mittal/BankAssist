@@ -117,3 +117,8 @@ export interface AuditEntry {
   id: string; at: string; actorId: string | null; actorName: string; action: string;
   entityType: string | null; entityId: string | null; summary: string; ipAddress: string | null;
 }
+
+export type AiProvider = 'Sample' | 'Groq' | 'Bedrock';
+export interface AiProviderInfo { provider: AiProvider; configured: boolean; model: string; }
+export interface AiSettings { provider: AiProvider; changedAt: string | null; changedBy: string | null; providers: AiProviderInfo[]; }
+export interface AiTestResult { provider: AiProvider; succeeded: boolean; message: string; modelId: string | null; milliseconds: number; }

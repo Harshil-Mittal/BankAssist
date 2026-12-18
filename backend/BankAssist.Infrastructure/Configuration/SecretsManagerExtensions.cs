@@ -8,7 +8,8 @@ namespace BankAssist.Infrastructure.Configuration;
 public static class SecretsManagerExtensions
 {
     /// <summary>
-    /// Loads one JSON secret, {"DbPassword", "OriginVerify", "Jwt:Key", "Seed:DemoPassword"}, over the other settings.
+    /// Loads one JSON secret, {"DbPassword", "OriginVerify", "Jwt:Key", "Seed:DemoPassword"} and optionally
+    /// "Ai:Groq:ApiKey", over the other settings.
     /// Does nothing unless Aws:SecretId is set. A failure stops startup, since the API cannot run without it.
     /// </summary>
     public static void AddSecretsManager(this IConfigurationManager configuration)

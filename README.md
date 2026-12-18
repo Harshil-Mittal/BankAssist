@@ -1,6 +1,6 @@
 # BankAssist
 
-A customer banking app with AI help on both sides, from Claude on Amazon Bedrock. Customers apply for products, upload KYC documents, follow every decision and can ask the in-app assistant about products and their own requests. Agents review applications with an AI assessment of the risks, and answer tickets with a summary, a sentiment score, a suggested reply and next actions.
+A customer banking app with AI help on both sides. An admin chooses where the AI answers come from: an open model on Groq, or Claude on Amazon Bedrock. Customers apply for products, upload KYC documents, follow every decision and can ask the in-app assistant about products and their own requests. Agents review applications with an AI assessment of the risks, and answer tickets with a summary, a sentiment score, a suggested reply and next actions.
 
 **Author:** Harshil Mittal
 
@@ -29,7 +29,7 @@ The agent video was recorded with `Ai__Provider=Fake`, so the AI panel shows the
 | Apply for a savings account, credit card, personal loan or fixed deposit | Ticket inbox and replies, with the customer's rating once resolved | Deactivate users |
 | Work out the monthly payment of a loan or the maturity value of a deposit before applying | **Analyse with AI**: summary, sentiment, editable reply, next best actions | Audit log of sign-ins, decisions and changes, with filters |
 | Upload PAN, Aadhaar and address proof (PDF, JPG, PNG, up to 5 MB) | Analytics: volumes per day, approval rate, time to decision, outcomes by product, customer satisfaction, ticket priorities and sentiment over 7, 30 or 90 days | Export applications, tickets and the audit log as CSV |
-| Follow the status timeline, and withdraw an application that is not decided yet | | |
+| Follow the status timeline, and withdraw an application that is not decided yet | | **Settings**: switch the AI provider between Groq, Amazon Bedrock and the sample engine, and test each one, with no redeploy |
 | Raise support tickets and rate the help once a ticket is resolved | | |
 | Get notifications in the app and by email, and choose which ones are emailed | **Assess with AI**: risk signals, a risk level and a suggested decision with reasons for each application | |
 | **Ask BankAssist**: a chat assistant that answers from the products and the customer's own applications and tickets, and hands over to a support request when a person is needed | | |
@@ -58,7 +58,7 @@ flowchart LR
 | Web app | Angular 22 (standalone components, signals), Angular Material, TypeScript |
 | API | .NET 10, Clean Architecture, EF Core 10, ASP.NET Core Identity, JWT, FluentValidation, Serilog, Swagger |
 | Database | PostgreSQL |
-| AI | Claude on Amazon Bedrock, through the Converse API |
+| AI | Groq (OpenAI-compatible API) or Claude on Amazon Bedrock (Converse API), switched by an admin at runtime; a built-in rule engine answers if either fails |
 | Hosting | CloudFront, S3, Elastic Beanstalk, RDS, SES, Secrets Manager, CloudWatch, described in one CloudFormation template |
 
 More: [architecture and design decisions](docs/architecture.md), [deployment](docs/deployment.md), [demo script](docs/demo-script.md), [presentation outline](docs/presentation-outline.md).
@@ -97,7 +97,7 @@ All three use the password that `setup-local.sh` prints. It is random for each i
 ## Tests
 
 ```bash
-dotnet test backend/BankAssist.slnx     # 161 tests
+dotnet test backend/BankAssist.slnx     # 168 tests
 cd frontend && npx ng test --watch=false # 25 tests
 ```
 
@@ -122,7 +122,9 @@ Set these as environment variables (`Section__Key`) or .NET user secrets (`Secti
 | `Database__MigrateOnStartup` | Update the tables and add demo data at startup | `true` in development only |
 | `Storage__Provider`, `Storage__BucketName` | `Local` or `S3`, and the bucket | `Local` |
 | `Email__Provider`, `Email__FromAddress` | `Local` or `Ses`, and the verified sender | `Local` |
-| `Ai__Provider`, `Ai__ModelId`, `Ai__Region` | `Fake` or `Bedrock`, the inference profile and its region | `Fake` |
+| `Ai__Provider` | AI provider until an admin picks one in **Settings**: `Sample`, `Groq` or `Bedrock`. The admin's choice is stored in the database and wins | `Sample` |
+| `Ai__ModelId`, `Ai__Region` | Bedrock inference profile and its region | `global.anthropic.claude-opus-5-5` |
+| `Ai__Groq__ApiKey`, `Ai__Groq__Model` | Groq API key (**Secret**, or `Ai:Groq:ApiKey` in the app secret) and model | none, `openai/gpt-oss-120b` |
 | `App__PublicUrl` | Address of the web app, used in password reset links | `http://localhost:4200` |
 | `Cors__AllowedOrigins__0` | Address of the web app | `http://localhost:4200` in development |
 | `Swagger__Enabled` | Show Swagger | `true` in development only |

@@ -1,11 +1,15 @@
 using Amazon;
 using Amazon.BedrockRuntime;
+using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.SimpleEmailV2;
 using BankAssist.Application.Abstractions;
 using BankAssist.Application.Assistant;
 using BankAssist.Application.Auth;
+using BankAssist.Application.Common;
+using BankAssist.Application.Settings;
 using BankAssist.Application.Users;
+using BankAssist.Domain.Enums;
 using BankAssist.Infrastructure.Assistant;
 using BankAssist.Infrastructure.Email;
 using BankAssist.Infrastructure.Identity;
@@ -17,6 +21,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
@@ -137,32 +142,65 @@ public static class DependencyInjection
         return services;
     }
 
+    /// <summary>
+    /// Every provider is registered, keyed by name, so an administrator can switch between them while the app
+    /// runs. The AI features themselves go through <see cref="AiRouter"/>, which picks the chosen one.
+    /// </summary>
     private static IServiceCollection AddAssistant(this IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection(AiOptions.Section);
         services.Configure<AiOptions>(section);
         var options = section.Get<AiOptions>() ?? new AiOptions();
-        switch (options.Provider)
+        if (AiProviderCatalog.Parse(options.Provider) is null) throw UnknownProvider(AiOptions.Section, options.Provider);
+
+        services.AddKeyedSingleton<IAiAssistantService, FakeAiAssistantService>(AiProvider.Sample)
+            .AddKeyedSingleton<IAiHelpChat, FakeHelpChat>(AiProvider.Sample)
+            .AddKeyedSingleton<IAiApplicationReviewer, FakeApplicationReviewer>(AiProvider.Sample);
+
+        // Built on first use, so a server that never uses Bedrock never creates the client.
+        services.AddSingleton<IAmazonBedrockRuntime>(_ =>
         {
-            case "Bedrock":
-                services.AddSingleton<IAmazonBedrockRuntime>(_ =>
-                {
-                    // CloudFront gives up after 60 seconds, so there is no point in waiting longer here.
-                    var config = new AmazonBedrockRuntimeConfig { Timeout = TimeSpan.FromSeconds(50), MaxErrorRetry = 1 };
-                    if (!string.IsNullOrEmpty(options.Region)) config.RegionEndpoint = RegionEndpoint.GetBySystemName(options.Region);
-                    return new AmazonBedrockRuntimeClient(config);
-                });
-                services.AddSingleton<IAiAssistantService, BedrockAiAssistantService>()
-                    .AddSingleton<IAiHelpChat, BedrockHelpChat>()
-                    .AddSingleton<IAiApplicationReviewer, BedrockApplicationReviewer>();
-                break;
-            case "Fake":
-                services.AddSingleton<IAiAssistantService, FakeAiAssistantService>()
-                    .AddSingleton<IAiHelpChat, FakeHelpChat>()
-                    .AddSingleton<IAiApplicationReviewer, FakeApplicationReviewer>();
-                break;
-            default: throw UnknownProvider(AiOptions.Section, options.Provider);
+            // CloudFront gives up after 60 seconds, so there is no point in waiting longer here.
+            var config = new AmazonBedrockRuntimeConfig { Timeout = TimeSpan.FromSeconds(50), MaxErrorRetry = 1 };
+            if (!string.IsNullOrEmpty(options.Region)) config.RegionEndpoint = RegionEndpoint.GetBySystemName(options.Region);
+            return new AmazonBedrockRuntimeClient(config);
+        });
+        services.AddKeyedSingleton<IModelClient>(AiProvider.Bedrock, (provider, _) =>
+        {
+            IAmazonBedrockRuntime bedrock;
+            try
+            {
+                bedrock = provider.GetRequiredService<IAmazonBedrockRuntime>();
+            }
+            catch (AmazonClientException ex)
+            {
+                // For example no AWS region, which only happens outside AWS. The caller falls back or reports it.
+                throw new ExternalServiceException("Amazon Bedrock is not set up on this server.", ex);
+            }
+            return new BedrockConverse(bedrock, options, provider.GetRequiredService<ILogger<BedrockConverse>>());
+        });
+
+        services.AddHttpClient(GroqClient.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri(options.Groq.BaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(50);
+        });
+        services.AddKeyedSingleton<IModelClient>(AiProvider.Groq, (provider, _) => new GroqClient(
+            provider.GetRequiredService<IHttpClientFactory>().CreateClient(GroqClient.HttpClientName), options.Groq,
+            provider.GetRequiredService<ILogger<GroqClient>>()));
+
+        foreach (var model in new[] { AiProvider.Bedrock, AiProvider.Groq })
+        {
+            services.AddKeyedSingleton<IAiAssistantService>(model, (provider, key) => new ModelTicketAssistant(provider.GetRequiredKeyedService<IModelClient>(key)))
+                .AddKeyedSingleton<IAiHelpChat>(model, (provider, key) => new ModelHelpChat(provider.GetRequiredKeyedService<IModelClient>(key)))
+                .AddKeyedSingleton<IAiApplicationReviewer>(model, (provider, key) => new ModelApplicationReviewer(provider.GetRequiredKeyedService<IModelClient>(key)));
         }
+
+        services.AddSingleton<IAiProviderCatalog, AiProviderCatalog>()
+            .AddScoped<AiRouter>()
+            .AddScoped<IAiAssistantService>(provider => provider.GetRequiredService<AiRouter>())
+            .AddScoped<IAiHelpChat>(provider => provider.GetRequiredService<AiRouter>())
+            .AddScoped<IAiApplicationReviewer>(provider => provider.GetRequiredService<AiRouter>());
         return services;
     }
 

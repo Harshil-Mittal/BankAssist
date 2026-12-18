@@ -29,3 +29,6 @@ public enum AiRecommendation { Approve, NeedsInformation, Reject }
 
 /// <summary>Whether one finding about an application speaks for it, needs a look, or speaks against it.</summary>
 public enum SignalKind { Positive, Caution, Concern }
+
+/// <summary>Which service answers AI requests. Sample is the built-in rule-based engine, which needs no AI model.</summary>
+public enum AiProvider { Sample, Groq, Bedrock }

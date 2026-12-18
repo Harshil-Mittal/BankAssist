@@ -123,6 +123,14 @@ curl -s -m 10 "$(OUT ApiOrigin)/api/v1/products" || echo blocked          # bloc
 curl -s -o /dev/null -w '%{http_code}\n' "https://$(OUT KycBucket).s3.ap-southeast-2.amazonaws.com/"  # 403: private
 ```
 
+## Choose the AI provider
+
+Sign in as the admin and open **Settings**. The choice applies to everyone at once, with no redeploy.
+
+- **Groq** needs an API key from console.groq.com. Add it to the app secret: in **Secrets Manager > bankassist/app > Retrieve secret value > Edit**, add the key `Ai:Groq:ApiKey`. The API reads the secret when it starts, so restart it afterwards with `aws elasticbeanstalk restart-app-server --environment-name <environment>`.
+- **Amazon Bedrock** uses the server's AWS role. Press **Test** to see whether the account's quota allows calls yet; the result shows AWS's own message.
+- If the chosen provider fails, the built-in sample engine answers instead, and the answer is marked as a sample result.
+
 ## If something fails
 
 | Problem | What to do |
@@ -131,7 +139,7 @@ curl -s -o /dev/null -w '%{http_code}\n' "https://$(OUT KycBucket).s3.ap-southea
 | "Your account must be verified before you can add new CloudFront resources" | Happens on some new accounts. Open a support case (Account and billing, free). Meanwhile, demo the app locally |
 | Email identity "already exists" | The sender was verified by hand. Delete it in **SES > Identities**, then deploy again |
 | The API does not start | `aws logs tail --since 30m "$(aws logs describe-log-groups --log-group-name-prefix /aws/elasticbeanstalk --query "logGroups[?contains(logGroupName,'web.stdout')].logGroupName \| [0]" --output text)"` |
-| "The AI assistant is unavailable" | Look for `Bedrock call failed` in the same log. `AccessDeniedException` means step 3 is not complete |
+| AI answers say "Sample result" | The chosen provider failed. Press **Test** in **Settings** to see why, or look for `Bedrock call failed` or `Groq returned` in the same log. `AccessDeniedException` means step 3 is not complete |
 | Bedrock says "Too many tokens per day" on the first call | New accounts can start with a quota of 0. Request an increase in **Service Quotas > Amazon Bedrock**, or open a support case |
 | Bedrock says the model "is not available for this account" | Choose an older Claude model with `AI_MODEL_ID` |
 | An email does not arrive | Check the spam folder and that both addresses are verified. The API retries 5 times over about 30 minutes |

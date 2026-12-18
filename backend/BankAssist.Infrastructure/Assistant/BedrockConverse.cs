@@ -11,14 +11,20 @@ internal delegate bool AnswerParser<T>(string? text, [NotNullWhen(true)] out T? 
 
 internal sealed record ConverseAnswer<T>(T Value, string ModelId, int InputTokens, int OutputTokens);
 
+/// <summary>A language model that answers one structured request. Bedrock and Groq each have one.</summary>
+internal interface IModelClient
+{
+    Task<ConverseAnswer<T>> AskAsync<T>(
+        string system, string user, string schemaName, string schema, AnswerParser<T> parse, string unavailable, CancellationToken ct)
+        where T : class;
+}
+
 /// <summary>
 /// One structured request to Bedrock: the answer must match a JSON schema and pass a parser. An unusable
 /// answer is sent back once with the reason, so the model can correct it.
 /// </summary>
-internal sealed class BedrockConverse(IAmazonBedrockRuntime bedrock, AiOptions settings, ILogger logger)
+internal sealed class BedrockConverse(IAmazonBedrockRuntime bedrock, AiOptions settings, ILogger logger) : IModelClient
 {
-    private const int MaxAttempts = 2;
-
     public async Task<ConverseAnswer<T>> AskAsync<T>(
         string system, string user, string schemaName, string schema, AnswerParser<T> parse, string unavailable, CancellationToken ct)
         where T : class
@@ -54,6 +60,8 @@ internal sealed class BedrockConverse(IAmazonBedrockRuntime bedrock, AiOptions s
         }
         throw new ExternalServiceException("The AI assistant did not return a usable answer. Please try again.");
     }
+
+    internal const int MaxAttempts = 2;
 
     public static string Retry(string error) =>
         $"That answer could not be used: {error} Send the complete JSON object again, and nothing else.";
