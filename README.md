@@ -4,7 +4,7 @@ A customer banking app with an AI assistant for support agents. Customers apply 
 
 **Author:** Harshil Mittal
 
-**Live app:** <https://d1o8p1qm52x2o8.cloudfront.net> (until the assessment ends)
+**Live app:** <https://www.bankassist.tech> (until the assessment ends)
 
 ![Home page](docs/screenshots/home.png)
 

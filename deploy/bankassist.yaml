@@ -37,9 +37,18 @@ Parameters:
     Type: String
     Default: global.anthropic.claude-opus-5-5
     Description: Bedrock inference profile ID.
+  DomainName:
+    Type: String
+    Default: ''
+    Description: Optional own domain, such as example.com. www.<domain> is served too.
+  CertificateArn:
+    Type: String
+    Default: ''
+    Description: ACM certificate in us-east-1 for the domain and its www name. Needed with DomainName.
 
 Conditions:
   HasApi: !Not [!Equals [!Ref ApiVersion, '']]
+  HasDomain: !Not [!Equals [!Ref DomainName, '']]
 
 Resources:
   # ---------- Files ----------
@@ -287,6 +296,12 @@ Resources:
         - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Ai__Region, Value: !Ref AiRegion }
         - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Ai__ModelId, Value: !Ref AiModelId }
         - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Cors__AllowedOrigins__0, Value: !Sub 'https://${Distribution.DomainName}' }
+        - Namespace: 'aws:elasticbeanstalk:application:environment'
+          OptionName: Cors__AllowedOrigins__1
+          Value: !If [HasDomain, !Sub 'https://${DomainName}', !Sub 'https://${Distribution.DomainName}']
+        - Namespace: 'aws:elasticbeanstalk:application:environment'
+          OptionName: Cors__AllowedOrigins__2
+          Value: !If [HasDomain, !Sub 'https://www.${DomainName}', !Sub 'https://${Distribution.DomainName}']
 
   # ---------- CloudFront: the only public address ----------
   WebAccessControl:
@@ -337,6 +352,11 @@ Resources:
       DistributionConfig:
         Enabled: true
         Comment: BankAssist
+        Aliases: !If [HasDomain, [!Ref DomainName, !Sub 'www.${DomainName}'], !Ref 'AWS::NoValue']
+        ViewerCertificate: !If
+          - HasDomain
+          - { AcmCertificateArn: !Ref CertificateArn, SslSupportMethod: sni-only, MinimumProtocolVersion: TLSv1.2_2021 }
+          - !Ref 'AWS::NoValue'
         DefaultRootObject: index.html
         HttpVersion: http2and3
         PriceClass: PriceClass_200 # Includes India.
@@ -380,7 +400,7 @@ Outputs:
   KycBucket: { Value: !Ref KycBucket }
   Url:
     Condition: HasApi
-    Value: !Sub 'https://${Distribution.DomainName}'
+    Value: !If [HasDomain, !Sub 'https://${DomainName}', !Sub 'https://${Distribution.DomainName}']
   DistributionId:
     Condition: HasApi
     Value: !Ref Distribution

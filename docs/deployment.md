@@ -76,6 +76,24 @@ The script shows the account and asks before it creates anything. It then:
 
 Run `./deploy/deploy.sh` again to publish changes. It remembers the earlier settings.
 
+### Own domain (optional)
+
+The app works at its `cloudfront.net` address. To use your own domain:
+
+1. Request a certificate in **us-east-1** (CloudFront only uses certificates from there):
+
+   ```bash
+   aws acm request-certificate --region us-east-1 --domain-name example.com \
+     --subject-alternative-names www.example.com --validation-method DNS
+   ```
+
+2. At your DNS provider, add the two validation CNAME records that `aws acm describe-certificate` shows, and a CNAME from `www` to the `cloudfront.net` address. Most providers cannot point the bare domain at CloudFront; forward it to `https://www.example.com`, or use a provider with CNAME flattening or ALIAS records.
+3. When the certificate is `ISSUED`, deploy with the domain:
+
+   ```bash
+   DOMAIN_NAME=example.com CERTIFICATE_ARN=arn:aws:acm:us-east-1:... ./deploy/deploy.sh
+   ```
+
 ## 5. Turn on email
 
 1. AWS sends a verification email to the sender address. Open its link.

@@ -3,6 +3,7 @@
 #   SENDER_EMAIL=you@example.com ./deploy/deploy.sh      first run
 #   ./deploy/deploy.sh                                   later runs
 # Optional: AWS_PROFILE, AWS_REGION, and AI_PROVIDER, AI_REGION, AI_MODEL_ID to change the assistant.
+# Own domain: DOMAIN_NAME=example.com CERTIFICATE_ARN=<ACM certificate in us-east-1>.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -28,6 +29,7 @@ PARAMS=()
 [[ -z "${AI_PROVIDER:-}" ]] || PARAMS+=("AiProvider=$AI_PROVIDER")
 [[ -z "${AI_REGION:-}" ]] || PARAMS+=("AiRegion=$AI_REGION")
 [[ -z "${AI_MODEL_ID:-}" ]] || PARAMS+=("AiModelId=$AI_MODEL_ID")
+[[ -z "${DOMAIN_NAME:-}" ]] || PARAMS+=("DomainName=$DOMAIN_NAME" "CertificateArn=${CERTIFICATE_ARN:?Set CERTIFICATE_ARN with DOMAIN_NAME}")
 
 echo "Account $ACCOUNT, region $AWS_REGION, stack '$STACK' ($STATUS)."
 if [[ "$STATUS" == NONE ]]; then
