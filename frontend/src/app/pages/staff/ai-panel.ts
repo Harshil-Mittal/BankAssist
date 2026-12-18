@@ -60,15 +60,15 @@ function modelName(id: string): string {
     </section>
   `,
   styles: `
-    section { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     header { padding: 16px 20px; display: grid; gap: 12px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
     .title p { margin-top: 2px; }
-    .intro { color: #3a4554; }
+    .intro { color: var(--text-2); }
     header button { justify-self: start; }
     .body { padding: 18px 20px; gap: 20px; }
     h3 { margin-bottom: 4px; font-size: .78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-    .meter { position: relative; height: 6px; margin: 10px 6px 6px; border-radius: 3px; background: linear-gradient(90deg, #d9a39e, #e3e7ec 50%, #9fc8ad); }
-    .meter span { position: absolute; top: -4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; border: 3px solid var(--brand); }
+    .meter { position: relative; height: 6px; margin: 10px 6px 6px; border-radius: 3px; background: var(--meter); }
+    .meter span { position: absolute; top: -4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--surface); border: 3px solid var(--brand); }
     .scale { display: flex; justify-content: space-between; }
     ol { list-style: none; margin: 6px 0 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: 6px; }
     li { padding: 10px 12px; border-top: 1px solid var(--line); }

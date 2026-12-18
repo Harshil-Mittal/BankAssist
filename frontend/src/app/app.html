@@ -30,6 +30,11 @@
 
       <span class="spacer"></span>
 
+      <button matIconButton type="button" class="theme" (click)="theme.toggle()"
+        [attr.aria-label]="theme.theme() === 'dark' ? 'Use light theme' : 'Use dark theme'" [attr.title]="theme.theme() === 'dark' ? 'Light theme' : 'Dark theme'">
+        <mat-icon>{{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
+
       @if (auth.user(); as user) {
         <app-notification-bell />
         <button matButton class="account" type="button" [matMenuTriggerFor]="userMenu" [attr.aria-label]="'Account: ' + user.fullName">

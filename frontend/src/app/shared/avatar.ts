@@ -7,8 +7,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   template: `{{ initials() }}`,
   host: { 'aria-hidden': 'true' },
   styles: `
-    :host { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #e3e9f1; color: var(--brand); font-size: .76rem; font-weight: 600; line-height: 1; }
-    :host(.dark) { background: var(--brand); color: #fff; }
+    :host { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--avatar); color: var(--brand); font-size: .76rem; font-weight: 600; line-height: 1; }
+    :host(.dark) { background: var(--brand); color: var(--on-brand); }
   `,
 })
 export class Avatar {

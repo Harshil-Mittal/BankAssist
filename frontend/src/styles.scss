@@ -16,7 +16,15 @@ html {
   --line-strong: #c3ccd6;
   --muted: #5b6776;
   --page: #f4f6f9;
+  --surface: #ffffff;
   --surface-2: #f8fafc;
+  --chip: #edf0f4;
+  --chip-text: #46505e;
+  --avatar: #e3e9f1;
+  --text-2: #3a4554;
+  --icon: #6b7685;
+  --on-brand: #ffffff;
+  --meter: linear-gradient(90deg, #d9a39e, #e3e7ec 50%, #9fc8ad);
   --good: #1a6b3c; --good-bg: #e7f4ec;
   --bad: #b42318;  --bad-bg: #fdecea;
   --warn: #8a5300; --warn-bg: #fdf3e1;
@@ -53,7 +61,56 @@ html {
     outlined-outline-color: var(--line-strong),
   ));
   @include mat.form-field-overrides((outlined-container-shape: 6px, outlined-outline-color: var(--line-strong)));
-  @include mat.table-overrides((header-headline-color: #5b6776, header-headline-size: 12.5px, row-item-outline-color: #e6eaef));
+  @include mat.table-overrides((header-headline-color: var(--muted), header-headline-size: 12.5px, row-item-outline-color: var(--line)));
+}
+
+// Dark colours. The same names as above, so components need nothing extra.
+html.dark {
+  color-scheme: dark;
+  --brand: #dbe6f5;
+  --accent: #7aa7ff;
+  --accent-soft: #1c2a42;
+  --line: #273244;
+  --line-strong: #3a4659;
+  --muted: #95a1b2;
+  --page: #0f1724;
+  --surface: #161f2e;
+  --surface-2: #1b2535;
+  --chip: #243043;
+  --chip-text: #c3ccd8;
+  --avatar: #26344a;
+  --text-2: #c3ccd8;
+  --icon: #8d99aa;
+  --on-brand: #0f1724;
+  --meter: linear-gradient(90deg, #7a3e39, #3a4659 50%, #2f6b47);
+  --good: #6fcf97; --good-bg: #15301f;
+  --bad: #f19a92;  --bad-bg: #3a1a18;
+  --warn: #f0c36d; --warn-bg: #36290f;
+  --info: #9cc0ff; --info-bg: #182a44;
+
+  @include mat.theme-overrides((
+    primary: #9cc0ff,
+    on-primary: #0b1f3d,
+    primary-container: #1c2a42,
+    on-primary-container: #dbe6f5,
+    secondary-container: #243043,
+    on-secondary-container: #dbe6f5,
+    surface: #161f2e,
+    surface-container-lowest: #0f1724,
+    surface-container-low: #161f2e,
+    surface-container: #1b2535,
+    surface-container-high: #1f2a3b,
+    surface-container-highest: #273244,
+    background: #0f1724,
+    on-surface: #e4e9f0,
+    on-surface-variant: #a3aebd,
+    outline: #6b7788,
+    outline-variant: #273244,
+    inverse-surface: #e4e9f0,
+    inverse-on-surface: #0f1724,
+    inverse-primary: #0b2545,
+    error: #f19a92,
+  ));
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -86,7 +143,7 @@ a { color: var(--mat-sys-primary); text-underline-offset: 3px; }
 .mono { font-variant-numeric: tabular-nums; }
 .back { justify-self: start; display: inline-flex; align-items: center; gap: 4px; font-weight: 550; text-decoration: none; margin-bottom: -10px; &::before { content: '\2190'; } &:hover { text-decoration: underline; } }
 
-.panel { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; }
 .panel > h2 { margin-bottom: 12px; }
 .panel.flush { padding: 0; overflow: hidden; }
 

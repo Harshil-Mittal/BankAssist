@@ -15,7 +15,7 @@ const TONES: Record<string, string> = {
   template: `{{ text() }}`,
   host: { '[class]': 'tone()' },
   styles: `
-    :host { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: .76rem; font-weight: 600; line-height: 1.6; white-space: nowrap; background: #edf0f4; color: #46505e; }
+    :host { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: .76rem; font-weight: 600; line-height: 1.6; white-space: nowrap; background: var(--chip); color: var(--chip-text); }
     :host(.good) { background: var(--good-bg); color: var(--good); }
     :host(.bad) { background: var(--bad-bg); color: var(--bad); }
     :host(.warn) { background: var(--warn-bg); color: var(--warn); }

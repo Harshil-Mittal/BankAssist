@@ -4,6 +4,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
+import { ThemeService } from './core/theme.service';
 import { NotificationBell } from './layout/notification-bell';
 import { Avatar } from './shared/avatar';
 
@@ -31,6 +32,7 @@ const ADMIN: NavLink[] = [...AGENT, { path: '/admin/products', text: 'Products',
 })
 export class App {
   protected readonly auth = inject(AuthService);
+  protected readonly theme = inject(ThemeService);
   protected readonly links = computed(() => {
     switch (this.auth.role()) {
       case 'Customer': return CUSTOMER;

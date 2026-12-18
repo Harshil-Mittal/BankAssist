@@ -3,30 +3,31 @@
 main { flex: 1; outline: none; }
 
 aside {
-  flex: none; width: 228px; height: 100dvh; position: sticky; top: 0; padding: 0 12px 20px; background: #fff; border-right: 1px solid var(--line); overflow-y: auto;
+  flex: none; width: 228px; height: 100dvh; position: sticky; top: 0; padding: 0 12px 20px; background: var(--surface); border-right: 1px solid var(--line); overflow-y: auto;
   .brand { height: 60px; padding: 0 8px; margin-bottom: 12px; border-bottom: 1px solid var(--line); margin-inline: -12px; padding-inline: 20px; }
   nav { display: grid; gap: 2px; }
   .section { margin: 4px 10px 6px; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
   nav a {
-    position: relative; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 6px; color: #3a4554; text-decoration: none; font-weight: 500;
+    position: relative; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 6px; color: var(--text-2); text-decoration: none; font-weight: 500;
     &:hover { background: var(--surface-2); color: var(--brand); }
     &.active { background: var(--accent-soft); color: var(--brand); font-weight: 600; }
     &.active::before { content: ''; position: absolute; left: -12px; top: 6px; bottom: 6px; width: 3px; border-radius: 0 2px 2px 0; background: var(--accent); }
     &.active mat-icon { color: var(--accent); }
   }
-  mat-icon { font-size: 20px; width: 20px; height: 20px; color: #6b7685; }
+  mat-icon { font-size: 20px; width: 20px; height: 20px; color: var(--icon); }
 }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--brand); text-decoration: none; font-size: 1.08rem; font-weight: 700; letter-spacing: -.01em; }
 .brand img { width: 28px; height: 28px; }
 
-header { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--line); }
+header { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--line); }
 .bar { padding: 0 28px; height: 60px; display: flex; align-items: center; gap: 8px; }
-header nav { display: flex; margin-left: 28px; height: 100%; a { display: flex; align-items: center; padding: 0 12px; color: #3a4554; text-decoration: none; font-weight: 500; border-bottom: 2px solid transparent; &:hover { color: var(--brand); } &.active { color: var(--brand); border-bottom-color: var(--accent); } } }
+header nav { display: flex; margin-left: 28px; height: 100%; a { display: flex; align-items: center; padding: 0 12px; color: var(--text-2); text-decoration: none; font-weight: 500; border-bottom: 2px solid transparent; &:hover { color: var(--brand); } &.active { color: var(--brand); border-bottom-color: var(--accent); } } }
 .menu-button, .mobile-only { display: none; }
+.theme mat-icon { color: var(--icon); }
 .account { --mat-button-text-horizontal-padding: 8px; height: 44px; }
 .who { display: grid; padding: 8px 16px 12px; border-bottom: 1px solid var(--line); }
-footer { border-top: 1px solid var(--line); background: #fff; color: var(--muted); font-size: .8rem; div { padding: 14px 28px; display: flex; flex-wrap: wrap; gap: 4px 24px; } }
-.skip { position: fixed; left: 12px; top: -60px; background: #fff; padding: 8px 14px; border-radius: 6px; z-index: 20; &:focus { top: 12px; } }
+footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: .8rem; div { padding: 14px 28px; display: flex; flex-wrap: wrap; gap: 4px 24px; } }
+.skip { position: fixed; left: 12px; top: -60px; background: var(--surface); padding: 8px 14px; border-radius: 6px; z-index: 20; &:focus { top: 12px; } }
 
 @media (max-width: 920px) {
   aside, header nav, .account .name { display: none; }

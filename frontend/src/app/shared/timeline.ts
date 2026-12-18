@@ -32,7 +32,7 @@ const PATH: ApplicationStatus[] = ['Submitted', 'UnderReview', 'KycVerified', 'A
     li:last-child { padding-bottom: 0; }
     li.bad::before { background: var(--bad); }
     li.next { color: var(--muted); strong { font-weight: 500; } }
-    li.next::before { background: #fff; border: 2px solid var(--line-strong); }
+    li.next::before { background: var(--surface); border: 2px solid var(--line-strong); }
     p { margin-top: 4px; }
   `,
 })

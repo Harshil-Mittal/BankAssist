@@ -20,7 +20,7 @@ import { LabelPipe } from './label.pipe';
     button:hover { color: var(--brand); }
     button:focus-visible { outline-offset: -3px; }
     button[aria-pressed='true'] { color: var(--brand); border-bottom-color: var(--accent); }
-    span { display: inline-block; min-width: 24px; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #edf0f4; font-size: .78rem; font-variant-numeric: tabular-nums; text-align: center; }
+    span { display: inline-block; min-width: 24px; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: var(--chip); font-size: .78rem; font-variant-numeric: tabular-nums; text-align: center; }
     button[aria-pressed='true'] span { background: var(--accent-soft); color: var(--accent); }
   `,
 })

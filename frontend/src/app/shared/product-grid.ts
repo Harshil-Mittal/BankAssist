@@ -45,11 +45,11 @@ export const PRODUCT_ICONS: Record<ProductType, string> = {
   `,
   styles: `
     .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-    article { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 20px; }
+    article { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 20px; }
     .kind { display: flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 600; color: var(--muted); }
     mat-icon { font-size: 20px; width: 20px; height: 20px; color: var(--brand); }
     h3 { font-size: 1.02rem; color: var(--brand); }
-    .desc { color: #3a4554; }
+    .desc { color: var(--text-2); }
     dl { margin: 2px 0 auto; display: grid; gap: 0; border-top: 1px solid var(--line); }
     dl > div { padding: 8px 0; border-bottom: 1px solid var(--line); }
     dt { color: var(--muted); font-size: .78rem; }

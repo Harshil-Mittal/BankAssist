@@ -73,7 +73,7 @@ import { ProgressSteps } from '../../shared/progress-steps';
     </div>
   `,
   styles: `
-    .current { border-radius: var(--radius); border: 1px solid var(--line); background: #fff; }
+    .current { border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
     .head { padding: 20px 22px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 32px; }
     .label { font-size: .75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
     .head h2 { font-size: 1.2rem; margin: 2px 0; color: var(--brand); }
@@ -82,7 +82,7 @@ import { ProgressSteps } from '../../shared/progress-steps';
     .track { padding: 20px 22px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 36px; align-items: center; }
     .item { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
     .item:hover strong { text-decoration: underline; }
-    .item mat-icon { flex: none; width: 36px; height: 36px; line-height: 36px; font-size: 20px; text-align: center; border-radius: 6px; background: #edf0f4; color: var(--brand); }
+    .item mat-icon { flex: none; width: 36px; height: 36px; line-height: 36px; font-size: 20px; text-align: center; border-radius: 6px; background: var(--chip); color: var(--brand); }
     .item > span { display: grid; min-width: 0; flex: 1; }
     strong { overflow-wrap: anywhere; font-weight: 600; }
     .panel > .row { margin-bottom: 12px; }
