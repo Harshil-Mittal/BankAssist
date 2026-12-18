@@ -12,12 +12,12 @@ A customer banking app with AI help on both sides. An admin chooses where the AI
 
 One walkthrough for each role, recorded at 1920x1080 with sample data. Click a picture to play.
 
-| Customer (4:46) | Agent (1:56) | Administrator (1:52) |
+| Customer (5:13) | Agent (2:11) | Administrator (2:06) |
 |---|---|---|
 | [![Customer demo](docs/videos/customer.jpg)](docs/videos/customer.mp4) | [![Agent demo](docs/videos/agent.jpg)](docs/videos/agent.mp4) | [![Administrator demo](docs/videos/admin.jpg)](docs/videos/admin.mp4) |
-| Opens an account, checks the EMI calculator, applies for a personal loan with KYC documents and asks support a question. Then sees the approval and the agent's reply, rates the answer, applies for a fixed deposit and withdraws it, and signs in with an emailed code. | Starts the review, verifies each document, confirms KYC and approves. Then opens the ticket, runs the AI assistant, uses the suggested reply, resolves the ticket and looks at the analytics. | Adds a product and changes its rate, adds a staff member, deactivates and reactivates the account, then filters the audit log and exports it as CSV. |
+| Opens an account, checks the EMI calculator, applies for a personal loan with KYC documents, asks the Ask BankAssist chat about it and asks support a question. Then sees the approval and the agent's reply, rates the answer, applies for a fixed deposit and withdraws it, and signs in with an emailed code. | Starts the review, verifies each document, confirms KYC, gets an AI assessment and approves. Then opens the ticket, runs the AI assistant, uses the suggested reply, resolves the ticket and looks at the analytics. | Adds a product and changes its rate, adds a staff member, deactivates and reactivates the account, tests the AI provider in Settings, then filters the audit log and exports it as CSV. |
 
-The agent video was recorded with `Ai__Provider=Fake`, so the AI panel shows the built-in sample result.
+The AI answers in the videos come from `openai/gpt-oss-120b` on Groq.
 
 ## Features
 
@@ -159,7 +159,8 @@ docs/                         architecture, deployment, demo, samples, screensho
 
 | | |
 |---|---|
-| **AI assistant**<br>![AI panel](docs/screenshots/ai-panel.png) | **Application review**<br>![Review](docs/screenshots/review.png) |
+| **AI assistant for tickets**<br>![AI panel](docs/screenshots/ai-panel.png) | **Application review with an AI assessment**<br>![Review](docs/screenshots/review.png) |
+| **Ask BankAssist chat**<br>![Ask BankAssist](docs/screenshots/help-chat.png) | **AI provider settings**<br>![Settings](docs/screenshots/settings.png) |
 | **Application status**<br>![Application](docs/screenshots/application.png) | **Apply wizard with the EMI estimate**<br>![Apply](docs/screenshots/apply-wizard.png) |
 | **EMI and maturity calculator**<br>![Calculator](docs/screenshots/calculator.png) | **Rating a resolved request**<br>![Rating](docs/screenshots/rating.png) |
 | **Analytics**<br>![Analytics](docs/screenshots/analytics.png) | **Audit log with CSV export**<br>![Audit log](docs/screenshots/audit.png) |
