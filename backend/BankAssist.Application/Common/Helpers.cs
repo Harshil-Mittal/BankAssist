@@ -14,4 +14,12 @@ public static class ReferenceNumber
 public static class TimeProviderExtensions
 {
     public static DateTime UtcNow(this TimeProvider time) => time.GetUtcNow().UtcDateTime;
+
+    /// <summary>A date from a query string: a bare date counts as UTC, and one with an offset is converted.</summary>
+    public static DateTime AsUtc(this DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Local => value.ToUniversalTime(),
+        DateTimeKind.Unspecified => DateTime.SpecifyKind(value, DateTimeKind.Utc),
+        _ => value
+    };
 }

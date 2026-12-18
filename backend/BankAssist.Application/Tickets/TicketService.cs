@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using BankAssist.Application.Abstractions;
 using BankAssist.Application.Assistant;
+using BankAssist.Application.Audit;
 using BankAssist.Application.Common;
 using BankAssist.Application.Notifications;
 using BankAssist.Domain.Entities;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BankAssist.Application.Tickets;
 
 public sealed class TicketService(
-    IAppDbContext db, ICurrentUser user, IUserDirectory users, NotificationPublisher notifications, TimeProvider time)
+    IAppDbContext db, ICurrentUser user, IUserDirectory users, NotificationPublisher notifications, AuditLog audit, TimeProvider time)
 {
     private static readonly Expression<Func<SupportTicket, TicketListItemDto>> ListProjection = t =>
         new TicketListItemDto(t.Id, t.Reference, t.Subject, t.Customer.FullName, t.Status, t.Priority,
@@ -37,6 +38,7 @@ public sealed class TicketService(
         };
         ticket.ChangeStatus(TicketStatus.Open, now);
         db.Tickets.Add(ticket);
+        audit.Record(AuditActions.TicketCreated, $"Opened {ticket.Reference}: {ticket.Subject}", "Ticket", ticket.Id);
         await db.SaveChangesAsync(ct);
         return await GetAsync(ticket.Id, ct);
     }
@@ -103,8 +105,8 @@ public sealed class TicketService(
         if (user.IsStaff)
         {
             ticket.AddAgentMessage(user.Id, user.Name, request.Body, now);
-            notifications.InAppAndEmail(ticket.Customer, "New reply from support",
-                $"We have replied to your ticket {ticket.Reference}: {ticket.Subject}", $"/app/tickets/{ticket.Id}");
+            await notifications.InAppAndEmailAsync(ticket.Customer, NotificationTopic.Tickets, "New reply from support",
+                $"We have replied to your ticket {ticket.Reference}: {ticket.Subject}", $"/app/tickets/{ticket.Id}", ct);
         }
         else
         {
@@ -116,7 +118,7 @@ public sealed class TicketService(
                 var link = $"/agent/tickets/{ticket.Id}";
                 // A deactivated agent still gets the in-app note, so it is there if the account is restored.
                 if (await users.FindActiveAsync(agentId, ct) is { } agent)
-                    notifications.InAppAndEmail(agentId, agent, title, message, link);
+                    await notifications.InAppAndEmailAsync(agentId, agent, NotificationTopic.Tickets, title, message, link, ct);
                 else
                     notifications.InApp(agentId, title, message, link);
             }
@@ -127,9 +129,19 @@ public sealed class TicketService(
 
     public async Task<TicketDetailDto> UpdateAsync(Guid id, UpdateTicketRequest request, CancellationToken ct)
     {
-        var ticket = await Visible(db.Tickets, id).SingleOrDefaultAsync(ct) ?? throw new NotFoundException("Ticket");
+        var ticket = await Visible(db.Tickets, id).Include(t => t.Customer).SingleOrDefaultAsync(ct)
+            ?? throw new NotFoundException("Ticket");
+        var (oldStatus, oldPriority) = (ticket.Status, ticket.Priority);
         ticket.Priority = request.Priority;
         ticket.ChangeStatus(request.Status, time.UtcNow());
+
+        if (oldStatus == ticket.Status && oldPriority == ticket.Priority) return await GetAsync(id, ct);
+        if (ticket.Status == TicketStatus.Resolved && oldStatus != TicketStatus.Resolved)
+            await notifications.InAppAndEmailAsync(ticket.Customer, NotificationTopic.Tickets, "Ticket resolved",
+                $"We have marked your ticket {ticket.Reference} ({ticket.Subject}) as resolved. If you still need help, reply to it and we will reopen it.",
+                $"/app/tickets/{ticket.Id}", ct);
+        audit.Record(AuditActions.TicketUpdated,
+            $"{ticket.Reference}: status {oldStatus} to {ticket.Status}, priority {oldPriority} to {ticket.Priority}", "Ticket", ticket.Id);
         await db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);
     }

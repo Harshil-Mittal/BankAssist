@@ -20,8 +20,11 @@ const CUSTOMER: NavLink[] = [
 const AGENT: NavLink[] = [
   { path: '/agent/applications', text: 'Applications', icon: 'fact_check' },
   { path: '/agent/tickets', text: 'Tickets', icon: 'forum' },
+  { path: '/agent/analytics', text: 'Analytics', icon: 'insights' },
 ];
-const ADMIN: NavLink[] = [...AGENT, { path: '/admin/products', text: 'Products', icon: 'storefront' }, { path: '/admin/users', text: 'Users', icon: 'group' }];
+const ADMIN: NavLink[] = [...AGENT, { path: '/admin/products', text: 'Products', icon: 'storefront' }, { path: '/admin/users', text: 'Users', icon: 'group' },
+  { path: '/admin/audit', text: 'Audit log', icon: 'history' },
+];
 
 @Component({
   selector: 'app-root',

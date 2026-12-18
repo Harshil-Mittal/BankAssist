@@ -1,5 +1,6 @@
 using BankAssist.Application.Abstractions;
 using BankAssist.Application.Applications;
+using BankAssist.Application.Audit;
 using BankAssist.Application.Common;
 using BankAssist.Application.Notifications;
 using BankAssist.Domain.Entities;
@@ -10,7 +11,7 @@ namespace BankAssist.Application.Kyc;
 
 public sealed class KycService(
     IAppDbContext db, ICurrentUser user, IFileStorage storage, NotificationPublisher notifications,
-    TimeProvider time, ILogger<KycService> logger)
+    AuditLog audit, TimeProvider time, ILogger<KycService> logger)
 {
     public const long MaxFileSize = 5 * 1024 * 1024;
     private static readonly TimeSpan LinkLifetime = TimeSpan.FromMinutes(5);
@@ -39,6 +40,7 @@ public sealed class KycService(
             UploadedAt = now
         };
         var replaced = application.AttachDocument(document, now);
+        audit.Record(AuditActions.DocumentUploaded, $"Uploaded {Label(document.Type)} for {application.Reference}", "Application", application.Id);
 
         await storage.SaveAsync(document.StorageKey, upload.Content, document.ContentType, ct);
         try
@@ -64,6 +66,9 @@ public sealed class KycService(
 
         var url = await storage.CreateDownloadUrlAsync(document.StorageKey, document.OriginalFileName, document.ContentType, LinkLifetime);
         logger.LogInformation("User {UserId} opened KYC document {DocumentId}", user.Id, document.Id);
+        // Who looked at identity documents matters in a bank, so a view is recorded too.
+        audit.Record(AuditActions.DocumentViewed, $"Opened the {Label(document.Type)} of {application.Reference}", "Application", application.Id);
+        await db.SaveChangesAsync(ct);
         return new DownloadLinkDto(url, time.UtcNow().Add(LinkLifetime));
     }
 
@@ -75,11 +80,14 @@ public sealed class KycService(
         var document = application.ReviewDocument(documentId, request.Approve, request.Reason, user.Id, time.UtcNow());
         if (!request.Approve)
         {
-            notifications.InAppAndEmail(application.Customer, "Document needs attention",
+            await notifications.InAppAndEmailAsync(application.Customer, NotificationTopic.Documents, "Document needs attention",
                 $"We could not accept the {Label(document.Type)} for application {application.Reference}. " +
                 $"Reason: {document.RejectionReason} Please upload it again.",
-                ApplicationService.LinkTo(application));
+                ApplicationService.LinkTo(application), ct);
         }
+        audit.Record(AuditActions.DocumentReviewed,
+            $"{(request.Approve ? "Verified" : "Rejected")} the {Label(document.Type)} of {application.Reference}" +
+            (request.Approve ? "" : $": {document.RejectionReason}"), "Application", application.Id);
         await db.SaveChangesAsync(ct);
         logger.LogInformation("User {UserId} marked KYC document {DocumentId} as {Status}", user.Id, document.Id, document.Status);
         return KycDocumentDto.From(document);

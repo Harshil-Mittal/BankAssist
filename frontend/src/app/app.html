@@ -43,6 +43,7 @@
         <mat-menu #userMenu="matMenu" xPosition="before">
           <div class="who"><strong>{{ user.fullName }}</strong><span class="muted small">{{ user.email }}</span><span class="muted small">{{ user.role }}</span></div>
           @if (user.role === 'Customer') { <a mat-menu-item routerLink="/app/profile"><mat-icon>person</mat-icon>Profile</a> }
+          <a mat-menu-item routerLink="/account"><mat-icon>lock</mat-icon>Account and security</a>
           <button mat-menu-item type="button" (click)="auth.logout()"><mat-icon>logout</mat-icon>Sign out</button>
         </mat-menu>
       } @else {

@@ -24,10 +24,12 @@ The agent video was recorded with `Ai__Provider=Fake`, so the AI panel shows the
 | Customer | Agent | Admin |
 |---|---|---|
 | Register, sign in, manage a profile | Application queue with search, filters and paging | Everything an agent can do |
-| Apply for a savings account, credit card, personal loan or fixed deposit | View, verify or reject each KYC document | Add, edit, hide and delete products |
-| Upload PAN, Aadhaar and address proof (PDF, JPG, PNG, up to 5 MB) | Move an application forward or reject it with remarks | Create agents and admins |
-| Follow the status timeline | Ticket inbox and replies | Deactivate users |
-| Get notifications in the app and by email | **Analyse with AI**: summary, sentiment, editable reply, next best actions | |
+| Reset a forgotten password by email, or change it | View, verify or reject each KYC document | Add, edit, hide and delete products |
+| Two-step sign-in with a 6-digit code sent by email | Move an application forward or reject it with remarks | Create agents and admins |
+| Apply for a savings account, credit card, personal loan or fixed deposit | Ticket inbox and replies | Deactivate users |
+| Upload PAN, Aadhaar and address proof (PDF, JPG, PNG, up to 5 MB) | **Analyse with AI**: summary, sentiment, editable reply, next best actions | Audit log of sign-ins, decisions and changes, with filters |
+| Follow the status timeline | Analytics: volumes per day, approval rate, time to decision, ticket priorities and sentiment over 7, 30 or 90 days | Export applications, tickets and the audit log as CSV |
+| Get notifications in the app and by email, and choose which ones are emailed | | |
 | Raise support tickets | | |
 
 The AI only drafts. An agent always reviews, edits and sends the reply.
@@ -118,6 +120,7 @@ Set these as environment variables (`Section__Key`) or .NET user secrets (`Secti
 | `Storage__Provider`, `Storage__BucketName` | `Local` or `S3`, and the bucket | `Local` |
 | `Email__Provider`, `Email__FromAddress` | `Local` or `Ses`, and the verified sender | `Local` |
 | `Ai__Provider`, `Ai__ModelId`, `Ai__Region` | `Fake` or `Bedrock`, the inference profile and its region | `Fake` |
+| `App__PublicUrl` | Address of the web app, used in password reset links | `http://localhost:4200` |
 | `Cors__AllowedOrigins__0` | Address of the web app | `http://localhost:4200` in development |
 | `Swagger__Enabled` | Show Swagger | `true` in development only |
 

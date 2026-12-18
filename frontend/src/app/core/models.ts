@@ -21,6 +21,10 @@ export interface Paged<T> { items: T[]; page: number; pageSize: number; totalCou
 
 export interface User { id: string; fullName: string; email: string; role: Role; }
 export interface AuthResponse { accessToken: string; expiresAt: string; user: User; }
+/** With two-step sign-in, the first answer has codeRequired and no session: a code was emailed. */
+export interface LoginResponse { codeRequired: boolean; session: AuthResponse | null; }
+export interface SecuritySettings { twoFactorEnabled: boolean; }
+export interface NotificationPreferences { applications: boolean; documents: boolean; tickets: boolean; }
 
 export interface Profile {
   id: string; fullName: string; email: string; dateOfBirth: string | null; phone: string | null; addressLine: string | null;
@@ -83,3 +87,23 @@ export interface TicketDetail {
 }
 
 export interface UserListItem { id: string; fullName: string; email: string; role: Role; isActive: boolean; createdAt: string; }
+
+export type AnalyticsDays = 7 | 30 | 90;
+export interface AnalyticsKpis {
+  applicationsReceived: number; decisions: number; approvalRate: number | null; averageDecisionDays: number | null;
+  pendingApplications: number; ticketsOpened: number; openTickets: number; averageFirstResponseHours: number | null; newCustomers: number;
+}
+export interface DayCount { date: string; received: number; decided: number; }
+export interface StatusCount { status: string; count: number; }
+export interface ProductBreakdown { product: string; received: number; approved: number; rejected: number; }
+export interface Analytics {
+  days: AnalyticsDays; from: string; generatedAt: string; kpis: AnalyticsKpis;
+  applicationsByDay: DayCount[]; applicationPipeline: StatusCount[]; applicationsByProduct: ProductBreakdown[];
+  ticketsByStatus: StatusCount[]; openTicketsByPriority: StatusCount[];
+  sentiment: { positive: number; neutral: number; negative: number };
+}
+
+export interface AuditEntry {
+  id: string; at: string; actorId: string | null; actorName: string; action: string;
+  entityType: string | null; entityId: string | null; summary: string; ipAddress: string | null;
+}

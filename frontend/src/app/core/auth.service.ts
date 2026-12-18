@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AuthResponse, Role, User } from './models';
+import { AuthResponse, LoginResponse, Role, User } from './models';
 
 // Not a credential: it only records that a refresh cookie probably exists, so that visitors who
 // never signed in do not cause a failing refresh call on every page load.
@@ -49,8 +49,15 @@ export class AuthService {
     }
   }
 
-  async login(email: string, password: string): Promise<User> {
-    return this.begin(await firstValueFrom(this.http.post<AuthResponse>('/api/v1/auth/login', { email, password })));
+  /** Signs in. Resolves to null when the account uses two-step sign-in: a code was emailed, so call again with it. */
+  async login(email: string, password: string, code?: string): Promise<User | null> {
+    const response = await firstValueFrom(this.http.post<LoginResponse>('/api/v1/auth/login', { email, password, code }));
+    return response.session ? this.begin(response.session) : null;
+  }
+
+  /** The API ends every other session and starts a new one here, so the tokens are replaced. */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    this.begin(await firstValueFrom(this.http.post<AuthResponse>('/api/v1/auth/change-password', { currentPassword, newPassword })));
   }
 
   async register(fullName: string, email: string, password: string): Promise<User> {

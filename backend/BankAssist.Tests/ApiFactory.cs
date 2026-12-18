@@ -92,7 +92,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         var client = Anonymous();
         var response = await client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(email, Password));
-        return Authorize(client, await response.ReadAsync<AuthResponse>());
+        return Authorize(client, (await response.ReadAsync<LoginResponse>()).Session!);
     }
 
     /// <summary>A new customer, so that tests sharing this factory do not affect one another.</summary>

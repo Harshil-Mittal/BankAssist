@@ -7,4 +7,7 @@ public interface ICurrentUser
     string Name { get; }
     /// <summary>True for agents and admins.</summary>
     bool IsStaff { get; }
+    bool IsAuthenticated { get; }
+    /// <summary>The caller's IP address, when known.</summary>
+    string? IpAddress { get; }
 }

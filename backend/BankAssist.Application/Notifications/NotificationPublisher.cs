@@ -1,6 +1,8 @@
 using BankAssist.Application.Abstractions;
 using BankAssist.Application.Common;
 using BankAssist.Domain.Entities;
+using BankAssist.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace BankAssist.Application.Notifications;
 
@@ -16,12 +18,23 @@ public sealed class NotificationPublisher(IAppDbContext db, TimeProvider time)
             UserId = userId, Title = title, Message = message, Link = link, CreatedAt = time.UtcNow()
         });
 
-    public void InAppAndEmail(Customer customer, string title, string message, string? link) =>
-        InAppAndEmail(customer.UserId, new UserContact(customer.Email, customer.FullName), title, message, link);
+    public Task InAppAndEmailAsync(Customer customer, NotificationTopic topic, string title, string message, string? link, CancellationToken ct) =>
+        InAppAndEmailAsync(customer.UserId, new UserContact(customer.Email, customer.FullName), topic, title, message, link, ct);
 
-    public void InAppAndEmail(Guid userId, UserContact contact, string title, string message, string? link)
+    /// <summary>Always notifies in the app. The email is skipped if the user turned off email for this topic.</summary>
+    public async Task InAppAndEmailAsync(
+        Guid userId, UserContact contact, NotificationTopic topic, string title, string message, string? link, CancellationToken ct)
     {
         InApp(userId, title, message, link);
+        var preference = await db.NotificationPreferences.AsNoTracking().SingleOrDefaultAsync(p => p.UserId == userId, ct);
+        if (preference is null || preference.WantsEmail(topic))
+            Email(contact, title, $"{message}\n\nSign in to BankAssist to see the details.");
+    }
+
+    /// <summary>
+    /// An email that is always sent, whatever the preferences, such as a password reset link or a sign-in code.
+    /// </summary>
+    public void Email(UserContact contact, string title, string message) =>
         db.OutboxEmails.Add(new OutboxEmail
         {
             ToAddress = contact.Email,
@@ -31,12 +44,11 @@ public sealed class NotificationPublisher(IAppDbContext db, TimeProvider time)
 
                 {message}
 
-                Sign in to BankAssist to see the details. We will never ask for your password or OTP by email.
+                We will never ask for your password or a sign-in code by email or phone.
 
                 Regards,
                 BankAssist
                 """,
             CreatedAt = time.UtcNow()
         });
-    }
 }

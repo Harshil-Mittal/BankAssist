@@ -4,6 +4,7 @@ using BankAssist.Application.Abstractions;
 using BankAssist.Domain.Common;
 using BankAssist.Domain.Entities;
 using BankAssist.Infrastructure.Identity;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 namespace BankAssist.Infrastructure.Persistence;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IAppDbContext
+    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IAppDbContext, IDataProtectionKeyContext
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -25,6 +26,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SupportTicket> Tickets => Set<SupportTicket>();
     public DbSet<AiInsight> AiInsights => Set<AiInsight>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    /// <summary>Keys for password reset links, kept here so that links survive a restart or a new server.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+    public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configuration)
     {
@@ -145,6 +150,25 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(t => t.TokenHash).HasMaxLength(64);
             e.Property(t => t.RevokedAt).IsConcurrencyToken();
             e.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<AuditEntry>(e =>
+        {
+            e.ToTable("AuditLog");
+            e.HasIndex(a => a.At);
+            e.HasIndex(a => new { a.Action, a.At });
+            e.HasIndex(a => new { a.EntityType, a.EntityId });
+            e.Property(a => a.ActorName).HasMaxLength(100);
+            e.Property(a => a.Action).HasMaxLength(50);
+            e.Property(a => a.EntityType).HasMaxLength(30);
+            e.Property(a => a.Summary).HasMaxLength(500);
+            e.Property(a => a.IpAddress).HasMaxLength(45);
+        });
+
+        builder.Entity<NotificationPreference>(e =>
+        {
+            e.HasIndex(p => p.UserId).IsUnique();
+            e.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // Ids are assigned in the entities. Without this, EF would take a new child of a tracked

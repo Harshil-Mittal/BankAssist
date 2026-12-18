@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using BankAssist.Application.Abstractions;
+using BankAssist.Application.Audit;
 using BankAssist.Application.Common;
 using BankAssist.Application.Kyc;
 using BankAssist.Application.Notifications;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BankAssist.Application.Applications;
 
 public sealed class ApplicationService(
-    IAppDbContext db, ICurrentUser user, NotificationPublisher notifications, TimeProvider time)
+    IAppDbContext db, ICurrentUser user, NotificationPublisher notifications, AuditLog audit, TimeProvider time)
 {
     private static readonly Expression<Func<ProductApplication, ApplicationListItemDto>> ListProjection = a =>
         new ApplicationListItemDto(a.Id, a.Reference, a.Customer.FullName, a.Product.Name, a.Product.Type,
@@ -36,8 +37,9 @@ public sealed class ApplicationService(
             ReferenceNumber.Create("APP", now), customer, product, request.RequestedAmount, request.TenureMonths,
             request.AnnualIncome, request.EmploymentType, request.Purpose?.Trim(), now);
         db.Applications.Add(application);
-        notifications.InAppAndEmail(customer, "Application received",
-            $"We have received your application {application.Reference} for {product.Name}.", LinkTo(application));
+        await notifications.InAppAndEmailAsync(customer, NotificationTopic.Applications, "Application received",
+            $"We have received your application {application.Reference} for {product.Name}.", LinkTo(application), ct);
+        audit.Record(AuditActions.ApplicationSubmitted, $"Submitted {application.Reference} for {product.Name}", "Application", application.Id);
         await db.SaveChangesAsync(ct);
         return ToDetail(application);
     }
@@ -81,7 +83,10 @@ public sealed class ApplicationService(
         application.ChangeStatus(request.Status, user.Id, user.Name, request.Remarks, time.UtcNow());
 
         var (title, message) = Describe(application, request.Remarks);
-        notifications.InAppAndEmail(application.Customer, title, message, LinkTo(application));
+        await notifications.InAppAndEmailAsync(application.Customer, NotificationTopic.Applications, title, message, LinkTo(application), ct);
+        audit.Record(AuditActions.ApplicationStatusChanged,
+            $"Moved {application.Reference} to {application.Status}" + (string.IsNullOrWhiteSpace(request.Remarks) ? "" : $": {request.Remarks.Trim()}"),
+            "Application", application.Id);
         await db.SaveChangesAsync(ct);
         return ToDetail(application);
     }

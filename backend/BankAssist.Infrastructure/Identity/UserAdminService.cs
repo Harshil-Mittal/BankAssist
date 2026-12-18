@@ -1,4 +1,5 @@
 using BankAssist.Application.Abstractions;
+using BankAssist.Application.Audit;
 using BankAssist.Application.Common;
 using BankAssist.Application.Users;
 using BankAssist.Infrastructure.Persistence;
@@ -9,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace BankAssist.Infrastructure.Identity;
 
 internal sealed class UserAdminService(
-    AppDbContext db, UserManager<AppUser> users, ICurrentUser currentUser, TimeProvider time,
+    AppDbContext db, UserManager<AppUser> users, ICurrentUser currentUser, AuditLog audit, TimeProvider time,
     ILogger<UserAdminService> logger) : IUserAdminService
 {
     public Task<PagedResult<UserListItemDto>> ListAsync(UserQuery query, CancellationToken ct)
@@ -37,6 +38,8 @@ internal sealed class UserAdminService(
         var user = AppUser.Create(request.FullName, request.Email.Trim(), time.UtcNow());
         IdentityErrors.ThrowIfFailed(await users.CreateAsync(user, request.Password));
         IdentityErrors.ThrowIfFailed(await users.AddToRoleAsync(user, request.Role));
+        audit.Record(AuditActions.StaffCreated, $"Added {request.Role.ToLowerInvariant()} {user.FullName} ({user.Email})", "User", user.Id);
+        await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
         logger.LogInformation("Admin {AdminId} created {Role} {UserId}", currentUser.Id, request.Role, user.Id);
@@ -48,7 +51,10 @@ internal sealed class UserAdminService(
         if (id == currentUser.Id) throw new ConflictException("You cannot change the status of your own account.");
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == id, ct) ?? throw new NotFoundException("User");
 
+        if (user.IsActive == isActive) return;
         user.IsActive = isActive;
+        audit.Record(isActive ? AuditActions.UserActivated : AuditActions.UserDeactivated,
+            $"{(isActive ? "Reactivated" : "Deactivated")} {user.FullName} ({user.Email})", "User", user.Id);
         if (!isActive)
         {
             var now = time.UtcNow();

@@ -1,3 +1,4 @@
+using BankAssist.Application.Audit;
 using System.Linq.Expressions;
 using BankAssist.Application.Abstractions;
 using BankAssist.Application.Common;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BankAssist.Application.Products;
 
-public sealed class ProductService(IAppDbContext db, TimeProvider time)
+public sealed class ProductService(IAppDbContext db, AuditLog audit, TimeProvider time)
 {
     private static readonly Expression<Func<Product, ProductDto>> Projection = p => new ProductDto(
         p.Id, p.Name, p.Type, p.Description, p.Eligibility, p.InterestRate, p.MinAmount, p.MaxAmount, p.IsActive);
@@ -33,6 +34,7 @@ public sealed class ProductService(IAppDbContext db, TimeProvider time)
         };
         Apply(product, request, now);
         db.Products.Add(product);
+        audit.Record(AuditActions.ProductCreated, $"Created product {product.Name}", "Product", product.Id);
         await db.SaveChangesAsync(ct);
         return ToDto(product);
     }
@@ -41,6 +43,7 @@ public sealed class ProductService(IAppDbContext db, TimeProvider time)
     {
         var product = await FindAsync(id, ct);
         Apply(product, request, time.UtcNow());
+        audit.Record(AuditActions.ProductUpdated, $"Updated product {product.Name}" + (product.IsActive ? "" : " (inactive)"), "Product", product.Id);
         await db.SaveChangesAsync(ct);
         return ToDto(product);
     }
@@ -52,6 +55,7 @@ public sealed class ProductService(IAppDbContext db, TimeProvider time)
         if (await db.Applications.AnyAsync(a => a.ProductId == id, ct))
             throw new ConflictException("This product has applications. Deactivate it instead of deleting it.");
         db.Products.Remove(product);
+        audit.Record(AuditActions.ProductDeleted, $"Deleted product {product.Name}", "Product", product.Id);
         await db.SaveChangesAsync(ct);
     }
 

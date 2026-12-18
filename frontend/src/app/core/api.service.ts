@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AiInsight, ApplicationDetail, ApplicationStatus, CreateApplication, KycDocument, KycDocumentType, Product, Profile, Role, SaveProduct,
+  AiInsight, NotificationPreferences, SecuritySettings, ApplicationDetail, ApplicationStatus, CreateApplication, KycDocument, KycDocumentType, Product, Profile, Role, SaveProduct,
   TicketDetail, TicketPriority, TicketStatus, UpdateProfile, UserListItem,
 } from './models';
 
@@ -58,6 +58,22 @@ export class ApiService {
 
   createStaff = (staff: { fullName: string; email: string; password: string; role: Role }) => this.post<UserListItem>('users', staff);
   setUserActive = (id: string, isActive: boolean) => this.put<void>(`users/${id}/active`, { isActive });
+
+  forgotPassword = (email: string) => this.post<void>('auth/forgot-password', { email });
+  resetPassword = (email: string, token: string, newPassword: string) => this.post<void>('auth/reset-password', { email, token, newPassword });
+  setTwoFactor = (enabled: boolean, password: string) => this.put<SecuritySettings>('auth/security/two-factor', { enabled, password });
+  saveNotificationPreferences = (preferences: NotificationPreferences) =>
+    this.put<NotificationPreferences>('notifications/preferences', preferences);
+
+  /** Downloads a CSV export. A plain link would not send the access token. */
+  async download(path: string, params: Record<string, string>): Promise<void> {
+    const response = await firstValueFrom(this.http.get(`/api/v1/${path}`, { params, observe: 'response', responseType: 'blob' }));
+    const name = /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? path.split('/').pop()!;
+    const url = URL.createObjectURL(response.body!);
+    const link = Object.assign(document.createElement('a'), { href: url, download: name });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   markRead = (id: string) => this.post<void>(`notifications/${id}/read`);
   markAllRead = () => this.post<void>('notifications/read-all');

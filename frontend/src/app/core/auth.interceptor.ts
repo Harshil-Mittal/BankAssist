@@ -7,8 +7,8 @@ import { AuthService } from './auth.service';
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
 
-  // The token must never go to another host, and the auth endpoints work from the cookie instead.
-  if (!request.url.startsWith('/api/') || request.url.startsWith('/api/v1/auth/')) return next(request);
+  // The token must never go to another host, and the sign-in endpoints work without it (refresh uses the cookie).
+  if (!request.url.startsWith('/api/') || ANONYMOUS.has(request.url)) return next(request);
 
   const send = () => {
     const sentToken = auth.accessToken;
@@ -27,6 +27,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   return auth.needsRefresh ? from(auth.refresh()).pipe(switchMap(send)) : send();
 };
+
+const ANONYMOUS = new Set(
+  ['register', 'login', 'refresh', 'logout', 'forgot-password', 'reset-password'].map((p) => `/api/v1/auth/${p}`),
+);
 
 function withToken(request: HttpRequest<unknown>, token: string | null): HttpRequest<unknown> {
   return token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request;

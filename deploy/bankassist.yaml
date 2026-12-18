@@ -302,6 +302,9 @@ Resources:
         - Namespace: 'aws:elasticbeanstalk:application:environment'
           OptionName: Cors__AllowedOrigins__2
           Value: !If [HasDomain, !Sub 'https://www.${DomainName}', !Sub 'https://${Distribution.DomainName}']
+        - Namespace: 'aws:elasticbeanstalk:application:environment'
+          OptionName: App__PublicUrl
+          Value: !If [HasDomain, !Sub 'https://www.${DomainName}', !Sub 'https://${Distribution.DomainName}']
 
   # ---------- CloudFront: the only public address ----------
   WebAccessControl:

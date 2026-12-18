@@ -35,7 +35,7 @@ describe('authInterceptor', () => {
 
   async function signIn(accessToken: string): Promise<void> {
     const done = auth.login('asha@example.com', 'secret');
-    server.expectOne('/api/v1/auth/login').flush(session(accessToken));
+    server.expectOne('/api/v1/auth/login').flush({ codeRequired: false, session: session(accessToken) });
     await done;
   }
   const nextRequest = (url: string) => vi.waitFor(() => server.expectOne(url));
@@ -48,6 +48,15 @@ describe('authInterceptor', () => {
 
     expect(server.expectOne('/api/v1/profile/me').request.headers.get('Authorization')).toBe(`Bearer ${token('a')}`);
     expect(server.expectOne('https://example.com/data').request.headers.has('Authorization')).toBe(false);
+  });
+
+  it('sends the token to account settings but not to the sign-in endpoints', async () => {
+    await signIn(token('a'));
+    http.get('/api/v1/auth/security').subscribe();
+    http.post('/api/v1/auth/forgot-password', {}).subscribe();
+
+    expect(server.expectOne('/api/v1/auth/security').request.headers.get('Authorization')).toBe(`Bearer ${token('a')}`);
+    expect(server.expectOne('/api/v1/auth/forgot-password').request.headers.has('Authorization')).toBe(false);
   });
 
   it('refreshes once for several refused calls and repeats them', async () => {

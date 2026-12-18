@@ -15,5 +15,10 @@ internal sealed class CurrentUser(IHttpContextAccessor accessor) : ICurrentUser
 
     public string Name => Principal.FindFirst(AppClaims.Name)?.Value ?? "";
 
+    public bool IsAuthenticated => accessor.HttpContext?.User.Identity?.IsAuthenticated == true;
+
+    // UseForwardedHeaders has already replaced this with the client address that CloudFront passed on.
+    public string? IpAddress => accessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+
     public bool IsStaff => Principal.IsInRole(Roles.Agent) || Principal.IsInRole(Roles.Admin);
 }

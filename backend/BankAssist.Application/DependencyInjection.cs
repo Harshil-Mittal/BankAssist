@@ -1,5 +1,7 @@
 using BankAssist.Application.Applications;
+using BankAssist.Application.Analytics;
 using BankAssist.Application.Assistant;
+using BankAssist.Application.Audit;
 using BankAssist.Application.Kyc;
 using BankAssist.Application.Notifications;
 using BankAssist.Application.Products;
@@ -17,6 +19,11 @@ public static class DependencyInjection
         .AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, ServiceLifetime.Singleton)
         .AddScoped<NotificationPublisher>()
         .AddScoped<NotificationService>()
+        .AddScoped<NotificationPreferenceService>()
+        .AddScoped<AuditLog>()
+        .AddScoped<AuditQueries>()
+        .AddScoped<ExportService>()
+        .AddScoped<AnalyticsService>()
         .AddScoped<ProfileService>()
         .AddScoped<ProductService>()
         .AddScoped<ApplicationService>()

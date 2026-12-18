@@ -17,3 +17,6 @@ public enum TicketPriority { Low, Medium, High, Urgent }
 public enum Sentiment { Positive, Neutral, Negative }
 
 public enum EmailStatus { Pending, Sent, Failed }
+
+/// <summary>Groups of notifications a user can choose to receive by email.</summary>
+public enum NotificationTopic { Applications, Documents, Tickets }
