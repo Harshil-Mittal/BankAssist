@@ -1,0 +1,130 @@
+using System.Linq.Expressions;
+using BankAssist.Application.Abstractions;
+using BankAssist.Application.Assistant;
+using BankAssist.Application.Common;
+using BankAssist.Application.Notifications;
+using BankAssist.Domain.Entities;
+using BankAssist.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace BankAssist.Application.Tickets;
+
+public sealed class TicketService(
+    IAppDbContext db, ICurrentUser user, NotificationPublisher notifications, TimeProvider time)
+{
+    private static readonly Expression<Func<SupportTicket, TicketListItemDto>> ListProjection = t =>
+        new TicketListItemDto(t.Id, t.Reference, t.Subject, t.Customer.FullName, t.Status, t.Priority,
+            t.AssignedAgentName, t.CreatedAt, t.UpdatedAt);
+
+    public async Task<TicketDetailDto> CreateAsync(CreateTicketRequest request, CancellationToken ct)
+    {
+        var customer = await db.Customers.SingleOrDefaultAsync(c => c.UserId == user.Id, ct)
+            ?? throw new NotFoundException("Profile");
+        if (request.ApplicationId is { } applicationId &&
+            !await db.Applications.AnyAsync(a => a.Id == applicationId && a.CustomerId == customer.Id, ct))
+            throw new NotFoundException("Application");
+
+        var now = time.UtcNow();
+        var ticket = new SupportTicket
+        {
+            Reference = ReferenceNumber.Create("TKT", now),
+            CustomerId = customer.Id,
+            ApplicationId = request.ApplicationId,
+            Subject = request.Subject.Trim(),
+            Description = request.Description.Trim(),
+            Priority = TicketPriority.Medium,
+            CreatedAt = now
+        };
+        ticket.ChangeStatus(TicketStatus.Open, now);
+        db.Tickets.Add(ticket);
+        await db.SaveChangesAsync(ct);
+        return await GetAsync(ticket.Id, ct);
+    }
+
+    public Task<PagedResult<TicketListItemDto>> ListMineAsync(PageQuery page, CancellationToken ct) =>
+        db.Tickets.AsNoTracking()
+            .Where(t => t.Customer.UserId == user.Id)
+            .OrderByDescending(t => t.UpdatedAt).ThenByDescending(t => t.Id)
+            .Select(t => new TicketListItemDto(t.Id, t.Reference, t.Subject, t.Customer.FullName, t.Status, t.Priority,
+                null, t.CreatedAt, t.UpdatedAt))
+            .ToPagedResultAsync(page, ct);
+
+    public Task<PagedResult<TicketListItemDto>> InboxAsync(TicketQuery query, CancellationToken ct) =>
+        Filter(query).OrderByDescending(t => t.UpdatedAt).ThenByDescending(t => t.Id)
+            .Select(ListProjection).ToPagedResultAsync(query, ct);
+
+    /// <summary>How many tickets are in each status, for the same filters as the inbox apart from the status itself.</summary>
+    public Task<Dictionary<TicketStatus, int>> CountByStatusAsync(TicketQuery query, CancellationToken ct) =>
+        Filter(query with { Status = null }).GroupBy(t => t.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Status, g => g.Count, ct);
+
+    private IQueryable<SupportTicket> Filter(TicketQuery query)
+    {
+        var tickets = db.Tickets.AsNoTracking();
+        if (query.Status is { } status) tickets = tickets.Where(t => t.Status == status);
+        if (query.Priority is { } priority) tickets = tickets.Where(t => t.Priority == priority);
+        if (query.AssignedToMe) tickets = tickets.Where(t => t.AssignedAgentId == user.Id);
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim().ToLowerInvariant();
+            tickets = tickets.Where(t => t.Reference.ToLower().Contains(term) ||
+                t.Subject.ToLower().Contains(term) || t.Customer.FullName.ToLower().Contains(term));
+        }
+        return tickets;
+    }
+
+    public async Task<TicketDetailDto> GetAsync(Guid id, CancellationToken ct)
+    {
+        var ticket = await Visible(db.Tickets.AsNoTracking(), id)
+            .Include(t => t.Customer).Include(t => t.Application).Include(t => t.Messages)
+            .SingleOrDefaultAsync(ct) ?? throw new NotFoundException("Ticket");
+
+        var insight = user.IsStaff
+            ? await db.AiInsights.AsNoTracking().Where(i => i.TicketId == id)
+                .OrderByDescending(i => i.CreatedAt).FirstOrDefaultAsync(ct)
+            : null;
+
+        return new TicketDetailDto(
+            ticket.Id, ticket.Reference, ticket.Subject, ticket.Description, ticket.Customer.FullName,
+            ticket.Status, ticket.Priority, user.IsStaff ? ticket.AssignedAgentName : null,
+            ticket.ApplicationId, ticket.Application?.Reference, ticket.CreatedAt, ticket.UpdatedAt,
+            [.. ticket.Messages.OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).Select(m => new TicketMessageDto(
+                m.Id, m.IsFromAgent && !user.IsStaff ? "BankAssist support" : m.AuthorName, m.IsFromAgent, m.Body, m.CreatedAt))],
+            insight is null ? null : AiInsightDto.From(insight, isStale: ticket.Messages.Any(m => !m.IsFromAgent && m.CreatedAt > insight.CreatedAt)));
+    }
+
+    public async Task<TicketDetailDto> ReplyAsync(Guid id, ReplyRequest request, CancellationToken ct)
+    {
+        var ticket = await Visible(db.Tickets, id).Include(t => t.Customer).SingleOrDefaultAsync(ct)
+            ?? throw new NotFoundException("Ticket");
+
+        var now = time.UtcNow();
+        if (user.IsStaff)
+        {
+            ticket.AddAgentMessage(user.Id, user.Name, request.Body, now);
+            notifications.InApp(ticket.Customer.UserId, "New reply from support",
+                $"We have replied to your ticket {ticket.Reference}: {ticket.Subject}", $"/app/tickets/{ticket.Id}");
+        }
+        else
+        {
+            ticket.AddCustomerMessage(user.Id, ticket.Customer.FullName, request.Body, now);
+            if (ticket.AssignedAgentId is { } agentId)
+                notifications.InApp(agentId, "Customer replied", $"{ticket.Reference}: {ticket.Subject}", $"/agent/tickets/{ticket.Id}");
+        }
+        await db.SaveChangesAsync(ct);
+        return await GetAsync(id, ct);
+    }
+
+    public async Task<TicketDetailDto> UpdateAsync(Guid id, UpdateTicketRequest request, CancellationToken ct)
+    {
+        var ticket = await Visible(db.Tickets, id).SingleOrDefaultAsync(ct) ?? throw new NotFoundException("Ticket");
+        ticket.Priority = request.Priority;
+        ticket.ChangeStatus(request.Status, time.UtcNow());
+        await db.SaveChangesAsync(ct);
+        return await GetAsync(id, ct);
+    }
+
+    private IQueryable<SupportTicket> Visible(IQueryable<SupportTicket> tickets, Guid id) =>
+        tickets.Where(t => t.Id == id && (user.IsStaff || t.Customer.UserId == user.Id));
+}
