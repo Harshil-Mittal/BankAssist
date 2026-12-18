@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BankAssist.Application.Tickets;
 
 public sealed class TicketService(
-    IAppDbContext db, ICurrentUser user, NotificationPublisher notifications, TimeProvider time)
+    IAppDbContext db, ICurrentUser user, IUserDirectory users, NotificationPublisher notifications, TimeProvider time)
 {
     private static readonly Expression<Func<SupportTicket, TicketListItemDto>> ListProjection = t =>
         new TicketListItemDto(t.Id, t.Reference, t.Subject, t.Customer.FullName, t.Status, t.Priority,
@@ -103,14 +103,23 @@ public sealed class TicketService(
         if (user.IsStaff)
         {
             ticket.AddAgentMessage(user.Id, user.Name, request.Body, now);
-            notifications.InApp(ticket.Customer.UserId, "New reply from support",
+            notifications.InAppAndEmail(ticket.Customer, "New reply from support",
                 $"We have replied to your ticket {ticket.Reference}: {ticket.Subject}", $"/app/tickets/{ticket.Id}");
         }
         else
         {
             ticket.AddCustomerMessage(user.Id, ticket.Customer.FullName, request.Body, now);
             if (ticket.AssignedAgentId is { } agentId)
-                notifications.InApp(agentId, "Customer replied", $"{ticket.Reference}: {ticket.Subject}", $"/agent/tickets/{ticket.Id}");
+            {
+                const string title = "Customer replied";
+                var message = $"{ticket.Customer.FullName} replied to ticket {ticket.Reference}: {ticket.Subject}";
+                var link = $"/agent/tickets/{ticket.Id}";
+                // A deactivated agent still gets the in-app note, so it is there if the account is restored.
+                if (await users.FindActiveAsync(agentId, ct) is { } agent)
+                    notifications.InAppAndEmail(agentId, agent, title, message, link);
+                else
+                    notifications.InApp(agentId, title, message, link);
+            }
         }
         await db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);

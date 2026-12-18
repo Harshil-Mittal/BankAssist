@@ -2,6 +2,8 @@ using System.Net;
 using BankAssist.Application.Assistant;
 using BankAssist.Application.Tickets;
 using BankAssist.Domain.Enums;
+using BankAssist.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.TestHost;
 
@@ -39,6 +41,14 @@ public class TicketTests(ApiFactory api)
 
         await customer.PostAsync<TicketDetailDto>($"/api/v1/tickets/{ticket.Id}/replies", new ReplyRequest("Still waiting."));
         (await agent.GetAsync<TicketDetailDto>($"/api/v1/tickets/{ticket.Id}")).LatestInsight!.IsStale.Should().BeTrue();
+
+        // Both replies are also sent by email: to the customer, then to the agent now handling the ticket.
+        await api.InDbAsync(async db =>
+        {
+            var emails = await db.OutboxEmails.AsNoTracking().Where(m => m.Body.Contains(ticket.Reference)).ToListAsync();
+            emails.Should().ContainSingle(m => m.Subject == "BankAssist: New reply from support" && m.Body.StartsWith("Dear Ravi Kumar,"));
+            emails.Should().ContainSingle(m => m.Subject == "BankAssist: Customer replied" && m.ToAddress == DataSeeder.AgentEmail);
+        });
     }
 
     [Fact]

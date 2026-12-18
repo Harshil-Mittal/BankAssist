@@ -86,6 +86,7 @@ public static class DependencyInjection
         services.AddSingleton<TokenFactory>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserAdminService, UserAdminService>();
+        services.AddScoped<IUserDirectory, UserDirectory>();
         return services;
     }
 

@@ -16,15 +16,18 @@ public sealed class NotificationPublisher(IAppDbContext db, TimeProvider time)
             UserId = userId, Title = title, Message = message, Link = link, CreatedAt = time.UtcNow()
         });
 
-    public void InAppAndEmail(Customer customer, string title, string message, string? link)
+    public void InAppAndEmail(Customer customer, string title, string message, string? link) =>
+        InAppAndEmail(customer.UserId, new UserContact(customer.Email, customer.FullName), title, message, link);
+
+    public void InAppAndEmail(Guid userId, UserContact contact, string title, string message, string? link)
     {
-        InApp(customer.UserId, title, message, link);
+        InApp(userId, title, message, link);
         db.OutboxEmails.Add(new OutboxEmail
         {
-            ToAddress = customer.Email,
+            ToAddress = contact.Email,
             Subject = $"BankAssist: {title}",
             Body = $"""
-                Dear {customer.FullName},
+                Dear {contact.FullName},
 
                 {message}
 
