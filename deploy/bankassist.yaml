@@ -1,0 +1,392 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: BankAssist - Angular on S3 and CloudFront, .NET API on Elastic Beanstalk, RDS PostgreSQL, S3, SES and Bedrock.
+
+Parameters:
+  SenderEmail:
+    Type: String
+    Description: Sends the notification emails (verified in SES) and receives the budget alerts.
+    AllowedPattern: '[^\s@]+@[^\s@]+\.[^\s@]+'
+  CloudFrontPrefixList:
+    Type: String
+    Description: ID of com.amazonaws.global.cloudfront.origin-facing in this region. deploy.sh looks it up.
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: The default network of this region. deploy.sh looks it up.
+  Subnets:
+    Type: String
+    Description: Public subnets of that network, separated by commas. deploy.sh looks them up.
+  SolutionStack:
+    Type: String
+    Description: Elastic Beanstalk platform. deploy.sh looks up the current .NET 10 one.
+  ApiVersion:
+    Type: String
+    Default: ''
+    Description: S3 key of the API zip. Empty on the first deployment, when the bucket for it does not exist yet.
+  AppSecretName:
+    Type: String
+    Default: bankassist/app
+    Description: JSON secret with DbPassword, OriginVerify, Jwt:Key and Seed:DemoPassword. deploy.sh creates it.
+  AiProvider:
+    Type: String
+    Default: Bedrock
+    AllowedValues: [Bedrock, Fake]
+  AiRegion:
+    Type: String
+    Default: ap-southeast-2
+  AiModelId:
+    Type: String
+    Default: global.anthropic.claude-opus-5-5
+    Description: Bedrock inference profile ID.
+
+Conditions:
+  HasApi: !Not [!Equals [!Ref ApiVersion, '']]
+
+Resources:
+  # ---------- Files ----------
+  KycBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: 'aws:kms' }
+            BucketKeyEnabled: true
+  KycBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref KycBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: HttpsOnly
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt KycBucket.Arn, !Sub '${KycBucket.Arn}/*']
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } }
+
+  ArtifactBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  WebBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+  WebBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: HasApi
+    Properties:
+      Bucket: !Ref WebBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: OnlyThisCloudFrontDistribution
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: 's3:GetObject'
+            Resource: !Sub '${WebBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                'aws:SourceArn': !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+
+  # ---------- Network: CloudFront -> API -> database, and nothing else ----------
+  ApiSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: BankAssist API - HTTP from CloudFront only
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, SourcePrefixListId: !Ref CloudFrontPrefixList, Description: CloudFront }
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: BankAssist database - PostgreSQL from the API only
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !GetAtt ApiSecurityGroup.GroupId, Description: BankAssist API }
+
+  # ---------- Database ----------
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete # A demo. A real bank would keep snapshots.
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: postgres
+      EngineVersion: '17'
+      DBInstanceClass: db.t4g.micro
+      AllocatedStorage: '20'
+      StorageType: gp3
+      StorageEncrypted: true
+      PubliclyAccessible: false
+      VPCSecurityGroups: [!GetAtt DatabaseSecurityGroup.GroupId]
+      DBName: bankassist
+      MasterUsername: bankassist
+      MasterUserPassword: !Sub '{{resolve:secretsmanager:${AppSecretName}:SecretString:DbPassword}}'
+      BackupRetentionPeriod: 1
+      CopyTagsToSnapshot: true
+
+  # ---------- Email and budget ----------
+  SenderIdentity:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: !Ref SenderEmail
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: 10, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref SenderEmail }]
+        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref SenderEmail }]
+
+  # ---------- Permissions of the running API ----------
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - { Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: 'sts:AssumeRole' }
+      Policies:
+        - PolicyName: BankAssist
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: KycFiles
+                Effect: Allow
+                Action: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject']
+                Resource: !Sub '${KycBucket.Arn}/*'
+              - Sid: SendEmailFromOurAddress
+                Effect: Allow
+                Action: 'ses:SendEmail'
+                # In the SES sandbox the recipient's identity is checked too, so the limit is on the sender instead.
+                Resource: !Sub 'arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/*'
+                Condition: { StringEquals: { 'ses:FromAddress': !Ref SenderEmail } }
+              - Sid: InvokeOneModel
+                Effect: Allow
+                Action: 'bedrock:InvokeModel'
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:bedrock:${AiRegion}:${AWS::AccountId}:inference-profile/${AiModelId}'
+                  # The profile passes requests to the model in other regions. The model ID is the profile ID without its prefix.
+                  - !Sub
+                    - 'arn:${AWS::Partition}:bedrock:*::foundation-model/${Vendor}.${Model}'
+                    - Vendor: !Select [1, !Split ['.', !Ref AiModelId]]
+                      Model: !Select [2, !Split ['.', !Ref AiModelId]]
+              - Sid: ReadAppSecret
+                Effect: Allow
+                Action: 'secretsmanager:GetSecretValue'
+                Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${AppSecretName}-*'
+        # What Elastic Beanstalk's agent on the instance needs: a narrower version of AWSElasticBeanstalkWebTier.
+        - PolicyName: ElasticBeanstalkAgent
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 's3:GetObject'
+                Resource: !Sub '${ArtifactBucket.Arn}/*'
+              - Effect: Allow
+                Action: ['s3:Get*', 's3:List*', 's3:PutObject']
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}'
+                  - !Sub 'arn:${AWS::Partition}:s3:::elasticbeanstalk-${AWS::Region}-${AWS::AccountId}/*'
+              - Effect: Allow
+                Action: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:DescribeLogGroups', 'logs:DescribeLogStreams', 'logs:PutLogEvents']
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/elasticbeanstalk*'
+              - Effect: Allow
+                Action: 'elasticbeanstalk:PutInstanceStatistics'
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:elasticbeanstalk:${AWS::Region}:${AWS::AccountId}:application/*'
+                  - !Sub 'arn:${AWS::Partition}:elasticbeanstalk:${AWS::Region}:${AWS::AccountId}:environment/*'
+  ApiInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref ApiRole]
+  BeanstalkServiceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: elasticbeanstalk.amazonaws.com }
+            Action: 'sts:AssumeRole'
+            Condition: { StringEquals: { 'sts:ExternalId': elasticbeanstalk } }
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSElasticBeanstalkEnhancedHealth'
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AWSElasticBeanstalkManagedUpdatesCustomerRolePolicy'
+
+  # ---------- API on Elastic Beanstalk ----------
+  Application:
+    Type: AWS::ElasticBeanstalk::Application
+    Properties:
+      Description: BankAssist API
+  ApplicationVersion:
+    Type: AWS::ElasticBeanstalk::ApplicationVersion
+    Condition: HasApi
+    Properties:
+      ApplicationName: !Ref Application
+      SourceBundle: { S3Bucket: !Ref ArtifactBucket, S3Key: !Ref ApiVersion }
+  Environment:
+    Type: AWS::ElasticBeanstalk::Environment
+    Condition: HasApi
+    Properties:
+      ApplicationName: !Ref Application
+      VersionLabel: !Ref ApplicationVersion
+      SolutionStackName: !Ref SolutionStack
+      # Unique per stack, and known in advance, so that CloudFront can point to it.
+      CNAMEPrefix: !Sub ['bankassist-${Id}', { Id: !Select [0, !Split ['-', !Select [2, !Split ['/', !Ref 'AWS::StackId']]]] }]
+      OptionSettings:
+        - { Namespace: 'aws:elasticbeanstalk:environment', OptionName: EnvironmentType, Value: SingleInstance }
+        - { Namespace: 'aws:elasticbeanstalk:environment', OptionName: ServiceRole, Value: !Ref BeanstalkServiceRole }
+        # Elastic Beanstalk does not find the security group unless it is told the network.
+        - { Namespace: 'aws:ec2:vpc', OptionName: VPCId, Value: !Ref VpcId }
+        - { Namespace: 'aws:ec2:vpc', OptionName: Subnets, Value: !Ref Subnets }
+        - { Namespace: 'aws:ec2:vpc', OptionName: AssociatePublicIpAddress, Value: 'true' }
+        - { Namespace: 'aws:ec2:instances', OptionName: InstanceTypes, Value: t3.micro }
+        - { Namespace: 'aws:autoscaling:launchconfiguration', OptionName: IamInstanceProfile, Value: !Ref ApiInstanceProfile }
+        - { Namespace: 'aws:autoscaling:launchconfiguration', OptionName: SecurityGroups, Value: !GetAtt ApiSecurityGroup.GroupId }
+        # Without this, Elastic Beanstalk adds a group of its own that opens port 80 to the internet.
+        - { Namespace: 'aws:autoscaling:launchconfiguration', OptionName: DisableDefaultEC2SecurityGroup, Value: 'true' }
+        - { Namespace: 'aws:autoscaling:launchconfiguration', OptionName: DisableIMDSv1, Value: 'true' }
+        - { Namespace: 'aws:elasticbeanstalk:application', OptionName: Application Healthcheck URL, Value: /health }
+        - { Namespace: 'aws:elasticbeanstalk:healthreporting:system', OptionName: SystemType, Value: enhanced }
+        - { Namespace: 'aws:elasticbeanstalk:cloudwatch:logs', OptionName: StreamLogs, Value: 'true' }
+        - { Namespace: 'aws:elasticbeanstalk:cloudwatch:logs', OptionName: DeleteOnTerminate, Value: 'true' }
+        - { Namespace: 'aws:elasticbeanstalk:cloudwatch:logs', OptionName: RetentionInDays, Value: '7' }
+        # Settings of the API. None of them is a secret: those are read from Secrets Manager at startup.
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: ASPNETCORE_ENVIRONMENT, Value: Production }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: AWS_REGION, Value: !Ref 'AWS::Region' }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Aws__SecretId, Value: !Ref AppSecretName }
+        - Namespace: 'aws:elasticbeanstalk:application:environment'
+          OptionName: ConnectionStrings__Default
+          Value: !Sub 'Host=${Database.Endpoint.Address};Database=bankassist;Username=bankassist;SSL Mode=VerifyFull;Root Certificate=/var/app/current/rds-ca.pem'
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Database__MigrateOnStartup, Value: 'true' }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Storage__Provider, Value: S3 }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Storage__BucketName, Value: !Ref KycBucket }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Email__Provider, Value: Ses }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Email__FromAddress, Value: !Ref SenderEmail }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Ai__Provider, Value: !Ref AiProvider }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Ai__Region, Value: !Ref AiRegion }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Ai__ModelId, Value: !Ref AiModelId }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: Cors__AllowedOrigins__0, Value: !Sub 'https://${Distribution.DomainName}' }
+
+  # ---------- CloudFront: the only public address ----------
+  WebAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Condition: HasApi
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-web'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  # Sends page addresses such as /applications/123 to index.html. Custom error responses (403/404 to index.html) would
+  # do that too, but they apply to the whole distribution, so the API's own 403 and 404 answers would become HTML.
+  PageRoutes:
+    Type: AWS::CloudFront::Function
+    Condition: HasApi
+    Properties:
+      Name: !Sub '${AWS::StackName}-page-routes'
+      AutoPublish: true
+      FunctionConfig: { Comment: Serves index.html for Angular routes, Runtime: cloudfront-js-2.0 }
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          var lastPart = request.uri.split('/').pop();
+          if (!lastPart.includes('.')) request.uri = '/index.html';
+          return request;
+        }
+  WebHeaders:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Condition: HasApi
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub '${AWS::StackName}-web'
+        SecurityHeadersConfig:
+          StrictTransportSecurity: { AccessControlMaxAgeSec: 31536000, IncludeSubdomains: true, Override: true }
+          ContentTypeOptions: { Override: true }
+          FrameOptions: { FrameOption: DENY, Override: true }
+          ReferrerPolicy: { ReferrerPolicy: no-referrer, Override: true }
+          ContentSecurityPolicy:
+            Override: true
+            ContentSecurityPolicy: >-
+              default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';
+              connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Condition: HasApi
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: BankAssist
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        PriceClass: PriceClass_200 # Includes India.
+        Origins:
+          - Id: web
+            DomainName: !GetAtt WebBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt WebAccessControl.Id
+            S3OriginConfig: {}
+          - Id: api
+            DomainName: !Sub
+              - 'bankassist-${Id}.${AWS::Region}.elasticbeanstalk.com'
+              - { Id: !Select [0, !Split ['-', !Select [2, !Split ['/', !Ref 'AWS::StackId']]]] }
+            CustomOriginConfig: { OriginProtocolPolicy: http-only, HTTPPort: 80, OriginReadTimeout: 60 }
+            OriginCustomHeaders:
+              - HeaderName: X-Origin-Verify
+                HeaderValue: !Sub '{{resolve:secretsmanager:${AppSecretName}:SecretString:OriginVerify}}'
+        DefaultCacheBehavior:
+          TargetOriginId: web
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          ResponseHeadersPolicyId: !Ref WebHeaders
+          FunctionAssociations: [{ EventType: viewer-request, FunctionARN: !GetAtt PageRoutes.FunctionARN }]
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
+          - PathPattern: /health*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+
+Outputs:
+  ArtifactBucket: { Value: !Ref ArtifactBucket }
+  WebBucket: { Value: !Ref WebBucket }
+  KycBucket: { Value: !Ref KycBucket }
+  Url:
+    Condition: HasApi
+    Value: !Sub 'https://${Distribution.DomainName}'
+  DistributionId:
+    Condition: HasApi
+    Value: !Ref Distribution
+  ApiOrigin:
+    Condition: HasApi
+    Description: Must refuse direct requests.
+    Value: !Sub
+      - 'http://bankassist-${Id}.${AWS::Region}.elasticbeanstalk.com'
+      - { Id: !Select [0, !Split ['-', !Select [2, !Split ['/', !Ref 'AWS::StackId']]]] }
