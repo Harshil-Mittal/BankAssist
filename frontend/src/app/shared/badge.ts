@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { label } from './label.pipe';
 
 const TONES: Record<string, string> = {
-  Approved: 'good', Verified: 'good', Resolved: 'good', Positive: 'good', Active: 'good',
-  Rejected: 'bad', Urgent: 'bad', Negative: 'bad',
-  Pending: 'warn', AwaitingCustomer: 'warn', High: 'warn',
+  Approved: 'good', Verified: 'good', Resolved: 'good', Positive: 'good', Active: 'good', Approve: 'good',
+  Rejected: 'bad', Urgent: 'bad', Negative: 'bad', Reject: 'bad',
+  Pending: 'warn', AwaitingCustomer: 'warn', High: 'warn', NeedsInformation: 'warn',
   Submitted: 'info', UnderReview: 'info', KycVerified: 'info', Open: 'info', InProgress: 'info', Medium: 'info',
 };
 

@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using BankAssist.Application.Abstractions;
+using BankAssist.Application.Assistant;
 using BankAssist.Application.Audit;
 using BankAssist.Application.Common;
 using BankAssist.Application.Kyc;
@@ -85,7 +86,8 @@ public sealed class ApplicationService(
         var (title, message) = Describe(application, request.Remarks);
         await notifications.InAppAndEmailAsync(application.Customer, NotificationTopic.Applications, title, message, LinkTo(application), ct);
         audit.Record(AuditActions.ApplicationStatusChanged,
-            $"Moved {application.Reference} to {application.Status}" + (string.IsNullOrWhiteSpace(request.Remarks) ? "" : $": {request.Remarks.Trim()}"),
+            $"Moved {application.Reference} to {application.Status}" + (string.IsNullOrWhiteSpace(request.Remarks) ? "" : $": {request.Remarks.Trim()}")
+                + await AiSuggestionAsync(application, ct),
             "Application", application.Id);
         await db.SaveChangesAsync(ct);
         return ToDetail(application);
@@ -104,6 +106,15 @@ public sealed class ApplicationService(
             "Application", application.Id);
         await db.SaveChangesAsync(ct);
         return ToDetail(application);
+    }
+
+    /// <summary>For a final decision, what the latest AI assessment suggested, so the audit log shows whether the agent followed it.</summary>
+    private async Task<string> AiSuggestionAsync(ProductApplication application, CancellationToken ct)
+    {
+        if (application.Status is not (ApplicationStatus.Approved or ApplicationStatus.Rejected)) return "";
+        var suggested = await db.ApplicationAssessments.Where(a => a.ApplicationId == application.Id)
+            .OrderByDescending(a => a.CreatedAt).Select(a => (AiRecommendation?)a.Recommendation).FirstOrDefaultAsync(ct);
+        return suggested is { } recommendation ? $" (AI suggested: {ApplicationAssessmentService.Describe(recommendation)})" : "";
     }
 
     internal static string LinkTo(ProductApplication application) => $"/app/applications/{application.Id}";

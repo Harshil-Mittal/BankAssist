@@ -58,6 +58,6 @@
   </header>
 
   <main #main tabindex="-1"><router-outlet /></main>
-
-  <footer><div><span>© BankAssist</span><span>Demonstration project by Harshil Mittal. Not a real bank: please upload sample documents only.</span></div></footer>
 </div>
+
+@if (auth.role() === 'Customer') { <app-help-chat /> }

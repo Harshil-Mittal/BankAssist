@@ -63,7 +63,7 @@ internal static class AnalysisPrompt
 
     // The default encoder escapes "<", so ticket text cannot close the <ticket_data> tag. It also escapes
     // Indian scripts, which would waste tokens, so those ranges are allowed through.
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    internal static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
         Encoder = JavaScriptEncoder.Create(global::System.Text.Unicode.UnicodeRanges.All),
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
@@ -77,6 +77,4 @@ internal static class AnalysisPrompt
         Analyse this ticket. Answer with one JSON object that has exactly the fields described, and nothing else.
         """;
 
-    public static string Retry(string error) =>
-        $"That answer could not be used: {error} Send the complete JSON object again, and nothing else.";
 }

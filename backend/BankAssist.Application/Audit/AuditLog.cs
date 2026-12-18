@@ -20,6 +20,7 @@ public static class AuditActions
     public const string ApplicationSubmitted = "application.submitted";
     public const string ApplicationStatusChanged = "application.status_changed";
     public const string ApplicationWithdrawn = "application.withdrawn";
+    public const string ApplicationAssessed = "application.ai_assessed";
     public const string DocumentUploaded = "document.uploaded";
     public const string DocumentViewed = "document.viewed";
     public const string DocumentReviewed = "document.reviewed";
@@ -35,7 +36,7 @@ public static class AuditActions
     [
         Registered, SignedIn, SignInFailed, PasswordResetRequested, PasswordReset, PasswordChanged,
         TwoFactorEnabled, TwoFactorDisabled, StaffCreated, UserActivated, UserDeactivated,
-        ApplicationSubmitted, ApplicationStatusChanged, ApplicationWithdrawn, DocumentUploaded, DocumentViewed, DocumentReviewed,
+        ApplicationSubmitted, ApplicationStatusChanged, ApplicationWithdrawn, ApplicationAssessed, DocumentUploaded, DocumentViewed, DocumentReviewed,
         TicketCreated, TicketUpdated, TicketRated, ProductCreated, ProductUpdated, ProductDeleted, DataExported
     ];
 }

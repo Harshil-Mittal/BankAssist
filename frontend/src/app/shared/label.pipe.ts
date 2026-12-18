@@ -2,6 +2,7 @@ import { Pipe, PipeTransform } from '@angular/core';
 
 const SPECIAL: Record<string, string> = {
   Pan: 'PAN card', Aadhaar: 'Aadhaar card', KycVerified: 'KYC verified', SelfEmployed: 'Self-employed', AwaitingCustomer: 'Awaiting customer',
+  NeedsInformation: 'Ask for more information',
 };
 
 /** 'UnderReview' becomes 'Under review'. */

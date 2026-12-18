@@ -152,10 +152,14 @@ public static class DependencyInjection
                     if (!string.IsNullOrEmpty(options.Region)) config.RegionEndpoint = RegionEndpoint.GetBySystemName(options.Region);
                     return new AmazonBedrockRuntimeClient(config);
                 });
-                services.AddSingleton<IAiAssistantService, BedrockAiAssistantService>();
+                services.AddSingleton<IAiAssistantService, BedrockAiAssistantService>()
+                    .AddSingleton<IAiHelpChat, BedrockHelpChat>()
+                    .AddSingleton<IAiApplicationReviewer, BedrockApplicationReviewer>();
                 break;
             case "Fake":
-                services.AddSingleton<IAiAssistantService, FakeAiAssistantService>();
+                services.AddSingleton<IAiAssistantService, FakeAiAssistantService>()
+                    .AddSingleton<IAiHelpChat, FakeHelpChat>()
+                    .AddSingleton<IAiApplicationReviewer, FakeApplicationReviewer>();
                 break;
             default: throw UnknownProvider(AiOptions.Section, options.Provider);
         }

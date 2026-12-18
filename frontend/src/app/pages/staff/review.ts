@@ -6,7 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { latest } from '../../core/latest';
-import { ApplicationDetail, ApplicationStatus, KYC_TYPES, KycDocument } from '../../core/models';
+import { ApplicationAssessment, ApplicationDetail, ApplicationStatus, KYC_TYPES, KycDocument } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { ApplicationFacts } from '../../shared/application-facts';
 import { Avatar } from '../../shared/avatar';
@@ -15,6 +15,7 @@ import { LabelPipe, label } from '../../shared/label.pipe';
 import { LoadState } from '../../shared/load-state';
 import { ask } from '../../shared/prompt-dialog';
 import { Timeline } from '../../shared/timeline';
+import { AssessmentPanel } from './assessment-panel';
 
 const ACTIONS: Partial<Record<ApplicationStatus, string>> = {
   UnderReview: 'Start review', KycVerified: 'Confirm KYC', Approved: 'Approve', Rejected: 'Reject',
@@ -22,7 +23,7 @@ const ACTIONS: Partial<Record<ApplicationStatus, string>> = {
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ApplicationFacts, Avatar, Badge, DatePipe, LabelPipe, LoadState, MatButton, RouterLink, Timeline],
+  imports: [ApplicationFacts, AssessmentPanel, Avatar, Badge, DatePipe, LabelPipe, LoadState, MatButton, RouterLink, Timeline],
   template: `
     <div class="page">
       <a class="back" routerLink="/agent/applications">All applications</a>
@@ -66,6 +67,10 @@ const ACTIONS: Partial<Record<ApplicationStatus, string>> = {
             <section class="panel"><h2>Application</h2><app-application-facts [of]="application" /></section>
           </div>
           <div class="stack">
+            @if (application.allowedTransitions.length || assessment()) {
+              <app-assessment-panel [applicationId]="application.id" [assessment]="assessment()"
+                [canAssess]="application.allowedTransitions.length > 0" (assessed)="assessmentResource.set($event)" />
+            }
             @if (application.allowedTransitions.length) {
               <section class="panel"><h2>Decision</h2>
                 @if (kycBlocked()) { <p class="muted blocked">Verify all three documents to confirm KYC.</p> }
@@ -97,6 +102,8 @@ export class Review {
 
   protected readonly resource = httpResource<ApplicationDetail>(() => `/api/v1/applications/${this.id()}`);
   protected readonly data = latest(this.resource);
+  protected readonly assessmentResource = httpResource<ApplicationAssessment | null>(() => `/api/v1/ai/applications/${this.id()}/assessment`);
+  protected readonly assessment = computed(() => (this.assessmentResource.hasValue() ? this.assessmentResource.value() : null));
   protected readonly busy = signal(false);
   protected readonly actions = ACTIONS;
   protected readonly documents = computed(() =>
@@ -138,6 +145,7 @@ export class Review {
       this.toast.error(error);
     } finally {
       this.resource.reload();
+      this.assessmentResource.reload();
       this.busy.set(false);
     }
   }

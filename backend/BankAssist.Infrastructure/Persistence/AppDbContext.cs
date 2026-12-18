@@ -25,6 +25,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<OutboxEmail> OutboxEmails => Set<OutboxEmail>();
     public DbSet<SupportTicket> Tickets => Set<SupportTicket>();
     public DbSet<AiInsight> AiInsights => Set<AiInsight>();
+    public DbSet<ApplicationAssessment> ApplicationAssessments => Set<ApplicationAssessment>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     /// <summary>Keys for password reset links, kept here so that links survive a restart or a new server.</summary>
@@ -132,6 +133,20 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             e.Property(m => m.AuthorName).HasMaxLength(100);
             e.Property(m => m.Body).HasMaxLength(4000);
+        });
+
+        builder.Entity<ApplicationAssessment>(e =>
+        {
+            e.HasOne<ProductApplication>().WithMany().HasForeignKey(a => a.ApplicationId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(a => new { a.ApplicationId, a.CreatedAt });
+            e.Property(a => a.Summary).HasMaxLength(2000);
+            e.Property(a => a.Reasoning).HasMaxLength(2000);
+            e.Property(a => a.ModelId).HasMaxLength(200);
+            e.Property(a => a.Signals).HasColumnType("jsonb").HasConversion(
+                signals => JsonSerializer.Serialize(signals, JsonOptions),
+                json => JsonSerializer.Deserialize<List<RiskSignal>>(json, JsonOptions) ?? new(),
+                // Assessments are written once and never edited, so comparing by reference is enough.
+                ValueComparer.CreateDefault<List<RiskSignal>>(favorStructuralComparisons: false));
         });
 
         builder.Entity<AiInsight>(e =>

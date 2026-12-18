@@ -13,6 +13,7 @@ public interface IAppDbContext
     DbSet<OutboxEmail> OutboxEmails { get; }
     DbSet<SupportTicket> Tickets { get; }
     DbSet<AiInsight> AiInsights { get; }
+    DbSet<ApplicationAssessment> ApplicationAssessments { get; }
     DbSet<AuditEntry> AuditEntries { get; }
     DbSet<NotificationPreference> NotificationPreferences { get; }
     Task<int> SaveChangesAsync(CancellationToken ct = default);

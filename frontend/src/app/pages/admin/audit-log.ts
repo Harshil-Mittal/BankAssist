@@ -21,7 +21,7 @@ const START = { page: 1, search: '', action: '', from: '', to: '' };
 /** 'auth.password_reset' becomes 'Password reset'. */
 export const actionLabel = (action: string) => {
   const words = action.split('.')[1]?.replaceAll('_', ' ') ?? action;
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return words.startsWith('ai ') ? `AI ${words.slice(3)}` : words.charAt(0).toUpperCase() + words.slice(1);
 };
 const AREAS: Record<string, string> = {
   auth: 'Sign-in and security', user: 'Users', application: 'Applications', document: 'Documents',

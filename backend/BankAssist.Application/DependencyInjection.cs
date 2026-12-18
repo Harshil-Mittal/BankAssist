@@ -29,5 +29,7 @@ public static class DependencyInjection
         .AddScoped<ApplicationService>()
         .AddScoped<KycService>()
         .AddScoped<TicketService>()
-        .AddScoped<TicketAnalysisService>();
+        .AddScoped<TicketAnalysisService>()
+        .AddScoped<HelpChatService>()
+        .AddScoped<ApplicationAssessmentService>();
 }

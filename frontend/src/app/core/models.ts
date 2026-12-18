@@ -79,6 +79,15 @@ export interface AiInsight {
   id: string; summary: string; sentiment: Sentiment; sentimentScore: number; suggestedReply: string;
   nextBestActions: NextBestAction[]; modelId: string; createdAt: string; isStale: boolean;
 }
+export type RiskLevel = 'Low' | 'Medium' | 'High';
+export type AiRecommendation = 'Approve' | 'NeedsInformation' | 'Reject';
+export interface RiskSignal { label: string; detail: string; kind: 'Positive' | 'Caution' | 'Concern'; }
+export interface ApplicationAssessment {
+  id: string; summary: string; riskLevel: RiskLevel; recommendation: AiRecommendation; reasoning: string;
+  signals: RiskSignal[]; modelId: string; createdAt: string; isStale: boolean;
+}
+export interface ChatMessage { fromCustomer: boolean; text: string; }
+export interface ChatReply { reply: string; suggestTicket: boolean; ticketSubject: string | null; modelId: string; }
 export interface TicketDetail {
   id: string; reference: string; subject: string; description: string; customerName: string;
   status: TicketStatus; priority: TicketPriority; assignedAgentName: string | null;

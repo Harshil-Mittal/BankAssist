@@ -5,6 +5,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 import { ThemeService } from './core/theme.service';
+import { HelpChat } from './layout/help-chat';
 import { NotificationBell } from './layout/notification-bell';
 import { Avatar } from './shared/avatar';
 
@@ -29,7 +30,7 @@ const ADMIN: NavLink[] = [...AGENT, { path: '/admin/products', text: 'Products',
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Avatar, MatButtonModule, MatIcon, MatMenuModule, NotificationBell, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Avatar, HelpChat, MatButtonModule, MatIcon, MatMenuModule, NotificationBell, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

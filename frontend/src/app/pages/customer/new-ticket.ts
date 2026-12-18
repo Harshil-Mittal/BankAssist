@@ -47,6 +47,9 @@ export class NewTicket {
 
   constructor() {
     effect(() => this.form.controls.applicationId.setValue(this.application() ?? ''));
+    // The help chat passes its conversation along, so the customer does not have to explain again.
+    const state = this.router.currentNavigation()?.extras.state as { subject?: string; description?: string } | undefined;
+    if (state?.subject || state?.description) this.form.patchValue({ subject: state.subject ?? '', description: state.description ?? '' });
   }
 
   protected async submit(): Promise<void> {

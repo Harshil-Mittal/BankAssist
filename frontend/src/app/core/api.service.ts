@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  AiInsight, NotificationPreferences, SecuritySettings, ApplicationDetail, ApplicationStatus, CreateApplication, KycDocument, KycDocumentType, Product, Profile, Role, SaveProduct,
+  AiInsight, ApplicationAssessment, ChatMessage, ChatReply, NotificationPreferences, SecuritySettings, ApplicationDetail, ApplicationStatus, CreateApplication, KycDocument, KycDocumentType, Product, Profile, Role, SaveProduct,
   TicketDetail, TicketPriority, TicketStatus, UpdateProfile, UserListItem,
 } from './models';
 
@@ -59,6 +59,8 @@ export class ApiService {
   rateTicket = (ticketId: string, rating: number, comment: string | null) =>
     this.post<TicketDetail>(`tickets/${ticketId}/rating`, { rating, comment });
   analyzeTicket = (ticketId: string) => this.post<AiInsight>(`ai/tickets/${ticketId}/analyze`);
+  assessApplication = (applicationId: string) => this.post<ApplicationAssessment>(`ai/applications/${applicationId}/assess`);
+  chat = (messages: ChatMessage[]) => this.post<ChatReply>('ai/chat', { messages });
 
   createStaff = (staff: { fullName: string; email: string; password: string; role: Role }) => this.post<UserListItem>('users', staff);
   setUserActive = (id: string, isActive: boolean) => this.put<void>(`users/${id}/active`, { isActive });

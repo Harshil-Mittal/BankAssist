@@ -12,7 +12,7 @@ import { AiInsight } from '../../core/models';
 import { Badge } from '../../shared/badge';
 
 /** 'global.anthropic.claude-opus-5-5' becomes 'Claude Opus 5.5'. Other ids are shown as they are. */
-function modelName(id: string): string {
+export function modelName(id: string): string {
   if (id === 'fake') return 'Sample result, no AI model was called';
   const [, family, major, minor] = /claude-([a-z]+)-(\d+)(?:-(\d{1,2})(?!\d))?/.exec(id) ?? [];
   return family ? `Claude ${family[0].toUpperCase()}${family.slice(1)} ${minor ? `${major}.${minor}` : major} on Amazon Bedrock` : id;

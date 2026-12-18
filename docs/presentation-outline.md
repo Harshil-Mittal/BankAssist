@@ -30,8 +30,10 @@ Author: Harshil Mittal. Ten slides, about 10 minutes, plus the [5-minute demo](d
    - A decision, its audit record, notification and email are saved together
    - Every AWS service has a local stand-in, so the app runs and is tested without AWS
 
-7. **The AI drafts, and the agent decides**
-   - One Claude call: summary, sentiment, reply, next actions
+7. **The AI advises, and people decide**
+   - Tickets: one Claude call gives a summary, sentiment, reply and next actions
+   - Applications: risk signals and a suggested decision; the audit log shows whether the agent followed it
+   - Customers: Ask BankAssist answers from products and their own requests, and hands over to a ticket
    - PAN, Aadhaar, phone and email are masked first
    - Output is checked field by field, with one retry. The model cannot change data
    - Visual: the sequence diagram

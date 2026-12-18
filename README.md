@@ -1,6 +1,6 @@
 # BankAssist
 
-A customer banking app with an AI assistant for support agents. Customers apply for products, upload KYC documents and follow every decision. Agents review applications and answer tickets, with a summary, a sentiment score, a suggested reply and next actions from Claude on Amazon Bedrock.
+A customer banking app with AI help on both sides, from Claude on Amazon Bedrock. Customers apply for products, upload KYC documents, follow every decision and can ask the in-app assistant about products and their own requests. Agents review applications with an AI assessment of the risks, and answer tickets with a summary, a sentiment score, a suggested reply and next actions.
 
 **Author:** Harshil Mittal
 
@@ -31,10 +31,11 @@ The agent video was recorded with `Ai__Provider=Fake`, so the AI panel shows the
 | Upload PAN, Aadhaar and address proof (PDF, JPG, PNG, up to 5 MB) | Analytics: volumes per day, approval rate, time to decision, outcomes by product, customer satisfaction, ticket priorities and sentiment over 7, 30 or 90 days | Export applications, tickets and the audit log as CSV |
 | Follow the status timeline, and withdraw an application that is not decided yet | | |
 | Raise support tickets and rate the help once a ticket is resolved | | |
-| Get notifications in the app and by email, and choose which ones are emailed | | |
+| Get notifications in the app and by email, and choose which ones are emailed | **Assess with AI**: risk signals, a risk level and a suggested decision with reasons for each application | |
+| **Ask BankAssist**: a chat assistant that answers from the products and the customer's own applications and tickets, and hands over to a support request when a person is needed | | |
 | Use it on a phone, in a light or dark theme | | |
 
-The AI only drafts. An agent always reviews, edits and sends the reply.
+The AI only advises. An agent always reviews, edits and sends a reply, and makes every decision; the audit log records whether a decision matched the AI's suggestion. The customer assistant cannot change anything, and its conversations are not stored.
 
 ## Architecture
 
@@ -96,7 +97,7 @@ All three use the password that `setup-local.sh` prints. It is random for each i
 ## Tests
 
 ```bash
-dotnet test backend/BankAssist.slnx     # 144 tests
+dotnet test backend/BankAssist.slnx     # 161 tests
 cd frontend && npx ng test --watch=false # 25 tests
 ```
 
