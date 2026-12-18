@@ -2,7 +2,7 @@ import { PercentPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
-import { Analytics, AnalyticsDays, DayCount } from '../../core/models';
+import { Analytics, AnalyticsDays, DayCount, ProductBreakdown } from '../../core/models';
 import { latest } from '../../core/latest';
 import { LabelPipe } from '../../shared/label.pipe';
 import { LoadState } from '../../shared/load-state';
@@ -105,6 +105,13 @@ export class Bars {
             <span class="muted small">average for tickets in the period</span></div>
           <div class="kpi"><span class="label">New customers</span><strong>{{ d.kpis.newCustomers }}</strong>
             <span class="muted small">registered in the period</span></div>
+          <div class="kpi"><span class="label">Customer satisfaction</span>
+            @if (d.kpis.averageRating !== null) {
+              <strong>{{ d.kpis.averageRating }}<small> out of 5</small></strong>
+              <span class="muted small">from {{ d.kpis.ratings }} {{ d.kpis.ratings === 1 ? 'rating' : 'ratings' }} of resolved requests</span>
+            } @else {
+              <strong>–</strong><span class="muted small">no ratings in the period yet</span>
+            }</div>
         </section>
 
         <section class="panel chart-panel" aria-labelledby="trend-title">
@@ -164,6 +171,7 @@ export class Bars {
               <span class="legend"><i class="key s1"></i>Approved</span>
               <span class="legend"><i class="key s2"></i>Rejected</span>
               <span class="legend"><i class="key s3"></i>In progress</span>
+              <span class="legend"><i class="key off"></i>Withdrawn</span>
             </div>
             <p class="muted small">Applications received in the period, by where they are now.</p>
             @if (!d.applicationsByProduct.length) { <p class="muted small">No applications in this period.</p> }
@@ -250,7 +258,7 @@ export class Bars {
       --positive: #338ced; --neutral: #566275; --negative: #eb6263;
     }
     .head { align-items: flex-end; }
-    .grow { flex: 1; }
+    .grow { flex: 1 1 260px; }
     .periods { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px; background: var(--surface); }
     .periods button { font: inherit; font-weight: 550; font-size: .9rem; border: 0; background: none; color: var(--text-2); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
     .periods button[aria-pressed='true'] { background: var(--brand); color: var(--on-brand); }
@@ -269,6 +277,7 @@ export class Bars {
     .key.s1, .seg.approved { background: var(--series-1); }
     .key.s2, .seg.rejected { background: var(--series-2); }
     .key.s3, .seg.pending { background: var(--series-3); }
+    .key.off, .seg.withdrawn { background: var(--line-strong); }
 
     .chart-panel { display: grid; gap: 8px; }
     .plot { position: relative; }
@@ -381,10 +390,11 @@ export class AnalyticsPage {
   }
 
   protected readonly productMax = computed(() => Math.max(1, ...(this.data()?.applicationsByProduct ?? []).map((p) => p.received)));
-  protected parts = (p: { received: number; approved: number; rejected: number }) => [
+  protected parts = (p: ProductBreakdown) => [
     { key: 'approved', label: 'Approved', value: p.approved },
     { key: 'rejected', label: 'Rejected', value: p.rejected },
-    { key: 'pending', label: 'In progress', value: p.received - p.approved - p.rejected },
+    { key: 'pending', label: 'In progress', value: Math.max(0, p.received - p.approved - p.rejected - p.withdrawn) },
+    { key: 'withdrawn', label: 'Withdrawn', value: p.withdrawn },
   ];
 
   protected readonly pipeline = computed<Bar[]>(() => (this.data()?.applicationPipeline ?? []).map((s) => ({ label: s.status, value: s.count })));

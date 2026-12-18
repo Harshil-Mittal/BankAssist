@@ -93,7 +93,8 @@ public sealed class TicketService(
             ticket.ApplicationId, ticket.Application?.Reference, ticket.CreatedAt, ticket.UpdatedAt,
             [.. ticket.Messages.OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).Select(m => new TicketMessageDto(
                 m.Id, m.IsFromAgent && !user.IsStaff ? "BankAssist support" : m.AuthorName, m.IsFromAgent, m.Body, m.CreatedAt))],
-            insight is null ? null : AiInsightDto.From(insight, isStale: ticket.Messages.Any(m => !m.IsFromAgent && m.CreatedAt > insight.CreatedAt)));
+            insight is null ? null : AiInsightDto.From(insight, isStale: ticket.Messages.Any(m => !m.IsFromAgent && m.CreatedAt > insight.CreatedAt)),
+            ticket.Rating, ticket.RatingComment);
     }
 
     public async Task<TicketDetailDto> ReplyAsync(Guid id, ReplyRequest request, CancellationToken ct)
@@ -142,6 +143,19 @@ public sealed class TicketService(
                 $"/app/tickets/{ticket.Id}", ct);
         audit.Record(AuditActions.TicketUpdated,
             $"{ticket.Reference}: status {oldStatus} to {ticket.Status}, priority {oldPriority} to {ticket.Priority}", "Ticket", ticket.Id);
+        await db.SaveChangesAsync(ct);
+        return await GetAsync(id, ct);
+    }
+
+    public async Task<TicketDetailDto> RateAsync(Guid id, RateTicketRequest request, CancellationToken ct)
+    {
+        var ticket = await Visible(db.Tickets, id).SingleOrDefaultAsync(ct) ?? throw new NotFoundException("Ticket");
+        ticket.Rate(request.Rating, request.Comment, time.UtcNow());
+
+        if (ticket.AssignedAgentId is { } agentId)
+            notifications.InApp(agentId, "Customer rated a request",
+                $"{ticket.Reference} ({ticket.Subject}) was rated {request.Rating} out of 5.", $"/agent/tickets/{ticket.Id}");
+        audit.Record(AuditActions.TicketRated, $"Rated {ticket.Reference} {request.Rating} out of 5", "Ticket", ticket.Id);
         await db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);
     }

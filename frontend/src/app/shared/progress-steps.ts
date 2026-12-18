@@ -12,7 +12,7 @@ const PATH: ApplicationStatus[] = ['Submitted', 'UnderReview', 'KycVerified', 'A
   template: `
     <ol>
       @for (step of steps(); track step; let i = $index) {
-        <li [class.done]="i <= reached()" [class.bad]="step === 'Rejected'" [attr.aria-current]="i === reached() ? 'step' : null">{{ step | label }}</li>
+        <li [class.done]="i <= reached()" [class.bad]="step === 'Rejected'" [class.ended]="step === 'Withdrawn'" [attr.aria-current]="i === reached() ? 'step' : null">{{ step | label }}</li>
       }
     </ol>
   `,
@@ -21,11 +21,12 @@ const PATH: ApplicationStatus[] = ['Submitted', 'UnderReview', 'KycVerified', 'A
     li { border-top: 3px solid var(--line); padding-top: 8px; }
     li.done { border-color: var(--accent); }
     li.done.bad { border-color: var(--bad); }
+    li.done.ended { border-color: var(--line-strong); }
     li[aria-current] { color: var(--mat-sys-on-surface); font-weight: 650; }
   `,
 })
 export class ProgressSteps {
   readonly status = input.required<ApplicationStatus>();
-  protected readonly steps = computed<ApplicationStatus[]>(() => (this.status() === 'Rejected' ? ['Submitted', 'Rejected'] : PATH));
+  protected readonly steps = computed<ApplicationStatus[]>(() => (this.status() === 'Rejected' || this.status() === 'Withdrawn' ? ['Submitted', this.status()] : PATH));
   protected readonly reached = computed(() => this.steps().indexOf(this.status()));
 }

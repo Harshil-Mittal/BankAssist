@@ -11,6 +11,8 @@ public sealed record CreateApplicationRequest(
 
 public sealed record ChangeStatusRequest(ApplicationStatus Status, string? Remarks);
 
+public sealed record WithdrawApplicationRequest(string? Reason);
+
 public sealed record ApplicationQuery : PageQuery
 {
     public ApplicationStatus? Status { get; init; }
@@ -34,7 +36,7 @@ public sealed record ApplicantDto(
 public sealed record ApplicationDetailDto(
     Guid Id, string Reference, Guid ProductId, string ProductName, ProductType ProductType, ApplicationStatus Status,
     decimal? RequestedAmount, int? TenureMonths, decimal AnnualIncome, EmploymentType EmploymentType, string? Purpose,
-    DateTime CreatedAt, DateTime UpdatedAt, bool AcceptsDocuments,
+    DateTime CreatedAt, DateTime UpdatedAt, bool AcceptsDocuments, bool CanWithdraw,
     IReadOnlyList<KycDocumentType> MissingDocuments,
     IReadOnlyList<ApplicationStatus> AllowedTransitions,
     IReadOnlyList<KycDocumentDto> Documents,
@@ -73,4 +75,9 @@ public sealed class ApplicationQueryValidator : PageQueryValidator<ApplicationQu
         RuleFor(x => x.ProductType).IsInEnum();
         RuleFor(x => x.Search).MaximumLength(100);
     }
+}
+
+public sealed class WithdrawApplicationRequestValidator : AbstractValidator<WithdrawApplicationRequest>
+{
+    public WithdrawApplicationRequestValidator() => RuleFor(x => x.Reason).MaximumLength(500);
 }

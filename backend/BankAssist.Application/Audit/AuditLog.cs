@@ -19,11 +19,13 @@ public static class AuditActions
     public const string UserDeactivated = "user.deactivated";
     public const string ApplicationSubmitted = "application.submitted";
     public const string ApplicationStatusChanged = "application.status_changed";
+    public const string ApplicationWithdrawn = "application.withdrawn";
     public const string DocumentUploaded = "document.uploaded";
     public const string DocumentViewed = "document.viewed";
     public const string DocumentReviewed = "document.reviewed";
     public const string TicketCreated = "ticket.created";
     public const string TicketUpdated = "ticket.updated";
+    public const string TicketRated = "ticket.rated";
     public const string ProductCreated = "product.created";
     public const string ProductUpdated = "product.updated";
     public const string ProductDeleted = "product.deleted";
@@ -33,8 +35,8 @@ public static class AuditActions
     [
         Registered, SignedIn, SignInFailed, PasswordResetRequested, PasswordReset, PasswordChanged,
         TwoFactorEnabled, TwoFactorDisabled, StaffCreated, UserActivated, UserDeactivated,
-        ApplicationSubmitted, ApplicationStatusChanged, DocumentUploaded, DocumentViewed, DocumentReviewed,
-        TicketCreated, TicketUpdated, ProductCreated, ProductUpdated, ProductDeleted, DataExported
+        ApplicationSubmitted, ApplicationStatusChanged, ApplicationWithdrawn, DocumentUploaded, DocumentViewed, DocumentReviewed,
+        TicketCreated, TicketUpdated, TicketRated, ProductCreated, ProductUpdated, ProductDeleted, DataExported
     ];
 }
 

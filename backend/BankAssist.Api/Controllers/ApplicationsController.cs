@@ -41,4 +41,9 @@ public sealed class ApplicationsController(ApplicationService applications) : Co
     [HttpPost("{id:guid}/status"), Authorize(Policies.Staff)]
     public Task<ApplicationDetailDto> ChangeStatus(Guid id, ChangeStatusRequest request, CancellationToken ct) =>
         applications.ChangeStatusAsync(id, request, ct);
+
+    /// <summary>The customer takes back an application that has not been decided yet.</summary>
+    [HttpPost("{id:guid}/withdraw"), Authorize(Policies.Customer)]
+    public Task<ApplicationDetailDto> Withdraw(Guid id, WithdrawApplicationRequest? request, CancellationToken ct) =>
+        applications.WithdrawAsync(id, request ?? new WithdrawApplicationRequest(null), ct);
 }

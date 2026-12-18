@@ -40,4 +40,8 @@ public sealed class TicketsController(TicketService tickets) : ControllerBase
 
     [HttpPut("{id:guid}"), Authorize(Policies.Staff)]
     public Task<TicketDetailDto> Update(Guid id, UpdateTicketRequest request, CancellationToken ct) => tickets.UpdateAsync(id, request, ct);
+
+    /// <summary>The customer rates a resolved request from 1 to 5.</summary>
+    [HttpPost("{id:guid}/rating"), Authorize(Policies.Customer)]
+    public Task<TicketDetailDto> Rate(Guid id, RateTicketRequest request, CancellationToken ct) => tickets.RateAsync(id, request, ct);
 }

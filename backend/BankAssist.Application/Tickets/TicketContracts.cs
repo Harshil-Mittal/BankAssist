@@ -8,6 +8,7 @@ namespace BankAssist.Application.Tickets;
 public sealed record CreateTicketRequest(string Subject, string Description, Guid? ApplicationId);
 public sealed record ReplyRequest(string Body);
 public sealed record UpdateTicketRequest(TicketStatus Status, TicketPriority Priority);
+public sealed record RateTicketRequest(int Rating, string? Comment);
 
 public sealed record TicketQuery : PageQuery
 {
@@ -29,7 +30,7 @@ public sealed record TicketDetailDto(
     Guid Id, string Reference, string Subject, string Description, string CustomerName,
     TicketStatus Status, TicketPriority Priority, string? AssignedAgentName,
     Guid? ApplicationId, string? ApplicationReference, DateTime CreatedAt, DateTime UpdatedAt,
-    IReadOnlyList<TicketMessageDto> Messages, AiInsightDto? LatestInsight);
+    IReadOnlyList<TicketMessageDto> Messages, AiInsightDto? LatestInsight, int? Rating, string? RatingComment);
 
 public sealed class CreateTicketRequestValidator : AbstractValidator<CreateTicketRequest>
 {
@@ -51,6 +52,15 @@ public sealed class UpdateTicketRequestValidator : AbstractValidator<UpdateTicke
     {
         RuleFor(x => x.Status).IsInEnum();
         RuleFor(x => x.Priority).IsInEnum();
+    }
+}
+
+public sealed class RateTicketRequestValidator : AbstractValidator<RateTicketRequest>
+{
+    public RateTicketRequestValidator()
+    {
+        RuleFor(x => x.Rating).InclusiveBetween(1, 5);
+        RuleFor(x => x.Comment).MaximumLength(1000);
     }
 }
 

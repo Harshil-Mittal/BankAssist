@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using BankAssist.Application.Assistant;
 using BankAssist.Application.Tickets;
 using BankAssist.Domain.Enums;
@@ -103,5 +104,28 @@ public class TicketTests(ApiFactory api)
             Received = context;
             return Task.FromResult(new AiAnalysisResult(new AiAnalysis("s", Sentiment.Neutral, 0, "r", []), "spy", 1, 1));
         }
+    }
+
+    [Fact]
+    public async Task A_customer_can_rate_a_request_only_once_it_is_resolved()
+    {
+        var customer = await api.CustomerAsync();
+        var agent = await api.AgentAsync();
+        var ticket = await customer.PostAsync<TicketDetailDto>("/api/v1/tickets", new CreateTicketRequest("Card limit", "Please raise my limit.", null));
+
+        (await customer.SendJsonAsync($"/api/v1/tickets/{ticket.Id}/rating", new RateTicketRequest(5, null)))
+            .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        await agent.PostAsync<TicketDetailDto>($"/api/v1/tickets/{ticket.Id}/replies", new ReplyRequest("Done."));
+        (await agent.PutAsJsonAsync($"/api/v1/tickets/{ticket.Id}", new UpdateTicketRequest(TicketStatus.Resolved, TicketPriority.Medium), ApiFactory.Json))
+            .EnsureSuccessStatusCode();
+
+        (await customer.SendJsonAsync($"/api/v1/tickets/{ticket.Id}/rating", new RateTicketRequest(6, null)))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await agent.SendJsonAsync($"/api/v1/tickets/{ticket.Id}/rating", new RateTicketRequest(5, null)))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var rated = await customer.PostAsync<TicketDetailDto>($"/api/v1/tickets/{ticket.Id}/rating", new RateTicketRequest(4, " Quick reply "));
+        (rated.Rating, rated.RatingComment).Should().Be((4, "Quick reply"));
     }
 }

@@ -12,10 +12,10 @@ A customer banking app with an AI assistant for support agents. Customers apply 
 
 One walkthrough for each role, recorded at 1920x1080 with sample data. Click a picture to play.
 
-| Customer (2:45) | Agent (1:38) | Administrator (1:29) |
+| Customer (4:46) | Agent (1:56) | Administrator (1:52) |
 |---|---|---|
 | [![Customer demo](docs/videos/customer.jpg)](docs/videos/customer.mp4) | [![Agent demo](docs/videos/agent.jpg)](docs/videos/agent.mp4) | [![Administrator demo](docs/videos/admin.jpg)](docs/videos/admin.mp4) |
-| Opens an account, completes the profile, applies for a personal loan with KYC documents, asks support a question, then sees the approval, the notifications and the agent's reply. | Starts the review, verifies each document, confirms KYC and approves. Then opens the ticket, runs the AI assistant, uses the suggested reply and resolves the ticket. | Adds a product and changes its rate, adds a staff member, then deactivates and reactivates the account. |
+| Opens an account, checks the EMI calculator, applies for a personal loan with KYC documents and asks support a question. Then sees the approval and the agent's reply, rates the answer, applies for a fixed deposit and withdraws it, and signs in with an emailed code. | Starts the review, verifies each document, confirms KYC and approves. Then opens the ticket, runs the AI assistant, uses the suggested reply, resolves the ticket and looks at the analytics. | Adds a product and changes its rate, adds a staff member, deactivates and reactivates the account, then filters the audit log and exports it as CSV. |
 
 The agent video was recorded with `Ai__Provider=Fake`, so the AI panel shows the built-in sample result.
 
@@ -26,11 +26,13 @@ The agent video was recorded with `Ai__Provider=Fake`, so the AI panel shows the
 | Register, sign in, manage a profile | Application queue with search, filters and paging | Everything an agent can do |
 | Reset a forgotten password by email, or change it | View, verify or reject each KYC document | Add, edit, hide and delete products |
 | Two-step sign-in with a 6-digit code sent by email | Move an application forward or reject it with remarks | Create agents and admins |
-| Apply for a savings account, credit card, personal loan or fixed deposit | Ticket inbox and replies | Deactivate users |
-| Upload PAN, Aadhaar and address proof (PDF, JPG, PNG, up to 5 MB) | **Analyse with AI**: summary, sentiment, editable reply, next best actions | Audit log of sign-ins, decisions and changes, with filters |
-| Follow the status timeline | Analytics: volumes per day, approval rate, time to decision, ticket priorities and sentiment over 7, 30 or 90 days | Export applications, tickets and the audit log as CSV |
+| Apply for a savings account, credit card, personal loan or fixed deposit | Ticket inbox and replies, with the customer's rating once resolved | Deactivate users |
+| Work out the monthly payment of a loan or the maturity value of a deposit before applying | **Analyse with AI**: summary, sentiment, editable reply, next best actions | Audit log of sign-ins, decisions and changes, with filters |
+| Upload PAN, Aadhaar and address proof (PDF, JPG, PNG, up to 5 MB) | Analytics: volumes per day, approval rate, time to decision, outcomes by product, customer satisfaction, ticket priorities and sentiment over 7, 30 or 90 days | Export applications, tickets and the audit log as CSV |
+| Follow the status timeline, and withdraw an application that is not decided yet | | |
+| Raise support tickets and rate the help once a ticket is resolved | | |
 | Get notifications in the app and by email, and choose which ones are emailed | | |
-| Raise support tickets | | |
+| Use it on a phone, in a light or dark theme | | |
 
 The AI only drafts. An agent always reviews, edits and sends the reply.
 
@@ -94,8 +96,8 @@ All three use the password that `setup-local.sh` prints. It is random for each i
 ## Tests
 
 ```bash
-dotnet test backend/BankAssist.slnx     # 108 tests
-cd frontend && npx ng test --watch=false # 19 tests
+dotnet test backend/BankAssist.slnx     # 144 tests
+cd frontend && npx ng test --watch=false # 25 tests
 ```
 
 The API tests start the real application in memory and call it over HTTP, so they cover routing, sign-in, policies and validation together. They use EF InMemory by default. To run the same tests on PostgreSQL:
@@ -155,7 +157,9 @@ docs/                         architecture, deployment, demo, samples, screensho
 | | |
 |---|---|
 | **AI assistant**<br>![AI panel](docs/screenshots/ai-panel.png) | **Application review**<br>![Review](docs/screenshots/review.png) |
-| **Application status.** A refused file is reported and can be uploaded again<br>![Application](docs/screenshots/application.png) | **Apply wizard**<br>![Apply](docs/screenshots/apply-wizard.png) |
+| **Application status**<br>![Application](docs/screenshots/application.png) | **Apply wizard with the EMI estimate**<br>![Apply](docs/screenshots/apply-wizard.png) |
+| **EMI and maturity calculator**<br>![Calculator](docs/screenshots/calculator.png) | **Rating a resolved request**<br>![Rating](docs/screenshots/rating.png) |
+| **Analytics**<br>![Analytics](docs/screenshots/analytics.png) | **Audit log with CSV export**<br>![Audit log](docs/screenshots/audit.png) |
 | **Notifications**<br>![Notifications](docs/screenshots/notifications.png) | **Product management**<br>![Products](docs/screenshots/admin-products.png) |
 
 <img src="docs/screenshots/mobile.png" alt="Application page on a phone" width="260">

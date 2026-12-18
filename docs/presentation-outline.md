@@ -41,12 +41,12 @@ Author: Harshil Mittal. Ten slides, about 10 minutes, plus the [5-minute demo](d
    - Private encrypted files with 5-minute links, checked by content
    - A server role limited to one bucket, one secret, one model and one sender
 
-9. **126 automated tests, and one command to deploy**
-   - 108 API tests, on both an in-memory database and PostgreSQL, and 19 web tests
+9. **169 automated tests, and one command to deploy**
+   - 144 API tests, on both an in-memory database and PostgreSQL, and 25 web tests
    - Covered: status rules, access between customers, KYC checks, AI answers, sign-in
    - One CloudFormation template creates everything for about 1 USD a day
 
 10. **What I learned, and what comes next**
     - What I learned: *add two or three points in your own words*
-    - Next: a custom domain with HTTPS to the API, virus scanning, two-step sign-in, an AI model that stays in India
+    - Next: virus scanning of uploads, SMS codes for sign-in, an AI model that stays in India
     - Questions

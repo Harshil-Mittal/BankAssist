@@ -31,7 +31,7 @@ const PAN = matches(/^[A-Za-z]{5}\d{4}[A-Za-z]$/, 'Enter a valid PAN, for exampl
               <input matInput type="date" formControlName="dateOfBirth" autocomplete="bday"><mat-error>{{ error(form.controls.dateOfBirth) }}</mat-error></mat-form-field>
             <mat-form-field><mat-label>Mobile number</mat-label>
               <input matInput type="tel" formControlName="phone" autocomplete="tel-national" maxlength="13"><mat-error>{{ error(form.controls.phone) }}</mat-error></mat-form-field>
-            <mat-form-field class="full"><mat-label>PAN</mat-label>
+            <mat-form-field class="full hinted" subscriptSizing="dynamic"><mat-label>PAN</mat-label>
               <input matInput class="pan" formControlName="pan" autocomplete="off" maxlength="10" [placeholder]="profile.value().panMasked ?? 'ABCDE1234F'">
               <mat-hint>{{ profile.value().panMasked ? 'We have ' + profile.value().panMasked + '. Enter a PAN only to replace it.' : 'Only a masked version is stored.' }}</mat-hint>
               <mat-error>{{ error(form.controls.pan) }}</mat-error></mat-form-field>
@@ -49,7 +49,7 @@ const PAN = matches(/^[A-Za-z]{5}\d{4}[A-Za-z]$/, 'Enter a valid PAN, for exampl
       }
     </div>
   `,
-  styles: `.pan:not(:placeholder-shown) { text-transform: uppercase; }`,
+  styles: `.pan:not(:placeholder-shown) { text-transform: uppercase; } .hinted { margin-bottom: 12px; }`,
 })
 export class ProfilePage {
   private readonly api = inject(ApiService);

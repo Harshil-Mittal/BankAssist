@@ -176,6 +176,7 @@ dl.facts {
 
 .table-wrap { overflow-x: auto; }
 .table-wrap table { width: 100%; }
+@media (max-width: 700px) { .table-wrap table { min-width: 640px; } }
 td.mat-mdc-cell { padding-top: 10px; padding-bottom: 10px; }
 tr.mat-mdc-row:hover { background: var(--surface-2); }
 td a.row-link { font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }

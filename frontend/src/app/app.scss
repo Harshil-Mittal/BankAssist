@@ -24,6 +24,7 @@ header { position: sticky; top: 0; z-index: 10; background: var(--surface); bord
 header nav { display: flex; margin-left: 28px; height: 100%; a { display: flex; align-items: center; padding: 0 12px; color: var(--text-2); text-decoration: none; font-weight: 500; border-bottom: 2px solid transparent; &:hover { color: var(--brand); } &.active { color: var(--brand); border-bottom-color: var(--accent); } } }
 .menu-button, .mobile-only { display: none; }
 .theme mat-icon { color: var(--icon); }
+.join { white-space: nowrap; .short { display: none; } }
 .account { --mat-button-text-horizontal-padding: 8px; height: 44px; }
 .who { display: grid; padding: 8px 16px 12px; border-bottom: 1px solid var(--line); }
 footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: .8rem; div { padding: 14px 28px; display: flex; flex-wrap: wrap; gap: 4px 24px; } }
@@ -35,4 +36,4 @@ footer { border-top: 1px solid var(--line); background: var(--surface); color: v
   .mobile-only { display: flex; }
   .bar { padding: 0 8px; }
 }
-@media (max-width: 480px) { .plain { display: none; } footer div { padding: 14px 16px; } }
+@media (max-width: 480px) { .plain, .join .long { display: none; } .join .short { display: inline; } footer div { padding: 14px 16px; } }

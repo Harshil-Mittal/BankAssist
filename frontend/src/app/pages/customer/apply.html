@@ -41,6 +41,11 @@
                 <mat-form-field><mat-label>Term in months</mat-label><input matInput type="number" formControlName="tenureMonths" inputmode="numeric">
                   <mat-error>{{ error(details.controls.tenureMonths) }}</mat-error></mat-form-field>
               }
+              @if (estimate(); as estimate) {
+                <p class="estimate full" aria-live="polite"><mat-icon>calculate</mat-icon>
+                  <span>{{ estimate.label }}: <strong>{{ estimate.value | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+                  <span class="muted">at {{ estimate.rate }}% a year. The final terms are confirmed at review.</span></span></p>
+              }
               <mat-form-field><mat-label>Annual income</mat-label>
                 <span matTextPrefix>₹&nbsp;</span><input matInput type="number" formControlName="annualIncome" inputmode="decimal">
                 <mat-error>{{ error(details.controls.annualIncome) }}</mat-error></mat-form-field>

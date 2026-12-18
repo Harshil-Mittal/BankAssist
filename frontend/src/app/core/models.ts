@@ -2,7 +2,7 @@
 
 export type Role = 'Customer' | 'Agent' | 'Admin';
 export type ProductType = 'SavingsAccount' | 'CreditCard' | 'PersonalLoan' | 'FixedDeposit';
-export type ApplicationStatus = 'Submitted' | 'UnderReview' | 'KycVerified' | 'Approved' | 'Rejected';
+export type ApplicationStatus = 'Submitted' | 'UnderReview' | 'KycVerified' | 'Approved' | 'Rejected' | 'Withdrawn';
 export type EmploymentType = 'Salaried' | 'SelfEmployed' | 'Student' | 'Retired' | 'Other';
 export type KycDocumentType = 'Pan' | 'Aadhaar' | 'AddressProof';
 export type VerificationStatus = 'Pending' | 'Verified' | 'Rejected';
@@ -11,7 +11,7 @@ export type TicketPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
 export type Sentiment = 'Positive' | 'Neutral' | 'Negative';
 
 export const PRODUCT_TYPES: ProductType[] = ['SavingsAccount', 'CreditCard', 'PersonalLoan', 'FixedDeposit'];
-export const APPLICATION_STATUSES: ApplicationStatus[] = ['Submitted', 'UnderReview', 'KycVerified', 'Approved', 'Rejected'];
+export const APPLICATION_STATUSES: ApplicationStatus[] = ['Submitted', 'UnderReview', 'KycVerified', 'Approved', 'Rejected', 'Withdrawn'];
 export const EMPLOYMENT_TYPES: EmploymentType[] = ['Salaried', 'SelfEmployed', 'Student', 'Retired', 'Other'];
 export const KYC_TYPES: KycDocumentType[] = ['Pan', 'Aadhaar', 'AddressProof'];
 export const TICKET_STATUSES: TicketStatus[] = ['Open', 'InProgress', 'AwaitingCustomer', 'Resolved'];
@@ -58,7 +58,7 @@ export interface Applicant {
 export interface ApplicationDetail {
   id: string; reference: string; productId: string; productName: string; productType: ProductType; status: ApplicationStatus;
   requestedAmount: number | null; tenureMonths: number | null; annualIncome: number; employmentType: EmploymentType; purpose: string | null;
-  createdAt: string; updatedAt: string; acceptsDocuments: boolean;
+  createdAt: string; updatedAt: string; acceptsDocuments: boolean; canWithdraw: boolean;
   missingDocuments: KycDocumentType[]; allowedTransitions: ApplicationStatus[];
   documents: KycDocument[]; history: StatusChange[]; applicant: Applicant | null;
 }
@@ -83,7 +83,7 @@ export interface TicketDetail {
   id: string; reference: string; subject: string; description: string; customerName: string;
   status: TicketStatus; priority: TicketPriority; assignedAgentName: string | null;
   applicationId: string | null; applicationReference: string | null; createdAt: string; updatedAt: string;
-  messages: TicketMessage[]; latestInsight: AiInsight | null;
+  messages: TicketMessage[]; latestInsight: AiInsight | null; rating: number | null; ratingComment: string | null;
 }
 
 export interface UserListItem { id: string; fullName: string; email: string; role: Role; isActive: boolean; createdAt: string; }
@@ -92,10 +92,11 @@ export type AnalyticsDays = 7 | 30 | 90;
 export interface AnalyticsKpis {
   applicationsReceived: number; decisions: number; approvalRate: number | null; averageDecisionDays: number | null;
   pendingApplications: number; ticketsOpened: number; openTickets: number; averageFirstResponseHours: number | null; newCustomers: number;
+  averageRating: number | null; ratings: number;
 }
 export interface DayCount { date: string; received: number; decided: number; }
 export interface StatusCount { status: string; count: number; }
-export interface ProductBreakdown { product: string; received: number; approved: number; rejected: number; }
+export interface ProductBreakdown { product: string; received: number; approved: number; rejected: number; withdrawn: number; }
 export interface Analytics {
   days: AnalyticsDays; from: string; generatedAt: string; kpis: AnalyticsKpis;
   applicationsByDay: DayCount[]; applicationPipeline: StatusCount[]; applicationsByProduct: ProductBreakdown[];

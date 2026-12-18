@@ -2,7 +2,7 @@ namespace BankAssist.Domain.Enums;
 
 public enum ProductType { SavingsAccount, CreditCard, PersonalLoan, FixedDeposit }
 
-public enum ApplicationStatus { Submitted, UnderReview, KycVerified, Approved, Rejected }
+public enum ApplicationStatus { Submitted, UnderReview, KycVerified, Approved, Rejected, Withdrawn }
 
 public enum EmploymentType { Salaried, SelfEmployed, Student, Retired, Other }
 

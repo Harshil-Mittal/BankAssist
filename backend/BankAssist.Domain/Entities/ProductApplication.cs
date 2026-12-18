@@ -17,7 +17,8 @@ public class ProductApplication : Entity
         [ApplicationStatus.UnderReview] = [ApplicationStatus.KycVerified, ApplicationStatus.Rejected],
         [ApplicationStatus.KycVerified] = [ApplicationStatus.Approved, ApplicationStatus.Rejected],
         [ApplicationStatus.Approved] = [],
-        [ApplicationStatus.Rejected] = []
+        [ApplicationStatus.Rejected] = [],
+        [ApplicationStatus.Withdrawn] = []
     };
 
     private readonly List<StatusChange> _history = [];
@@ -58,6 +59,9 @@ public class ProductApplication : Entity
 
     public IReadOnlyList<ApplicationStatus> AllowedTransitions => Transitions[Status];
 
+    /// <summary>The customer can take an application back at any point before a decision.</summary>
+    public bool CanWithdraw => !IsClosed;
+
     public static ProductApplication Submit(
         string reference, Customer customer, Product product, decimal? requestedAmount, int? tenureMonths,
         decimal annualIncome, EmploymentType employmentType, string? purpose, DateTime now)
@@ -93,6 +97,15 @@ public class ProductApplication : Entity
             throw new DomainRuleException("Remarks are required when rejecting an application.");
 
         return Record(Status, next, actorId, actorName, remarks?.Trim(), now);
+    }
+
+    /// <summary>The customer takes the application back. Staff cannot do this for them.</summary>
+    public StatusChange Withdraw(Guid actorId, string actorName, string? reason, DateTime now)
+    {
+        if (!CanWithdraw)
+            throw new DomainRuleException($"An application that is {Status} cannot be withdrawn.");
+        var remarks = string.IsNullOrWhiteSpace(reason) ? "Withdrawn by the customer" : reason.Trim();
+        return Record(Status, ApplicationStatus.Withdrawn, actorId, actorName, remarks, now);
     }
 
     /// <summary>Adds a document, replacing an earlier one of the same type. Returns the replaced document.</summary>

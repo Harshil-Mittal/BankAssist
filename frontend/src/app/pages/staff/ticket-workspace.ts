@@ -31,6 +31,10 @@ import { AiPanel } from './ai-panel';
           <h1>{{ ticket.subject }}</h1>
           <p class="muted">{{ ticket.reference }} from {{ ticket.customerName }}. {{ ticket.assignedAgentName ? 'Assigned to ' + ticket.assignedAgentName : 'Unassigned: the first agent to reply takes it' }}.
             @if (ticket.applicationId) { <a [routerLink]="['/agent/applications', ticket.applicationId]">Application {{ ticket.applicationReference }}</a> }</p>
+          @if (ticket.rating) {
+            <p class="rated"><span class="stars" role="img" [attr.aria-label]="ticket.rating + ' out of 5'">{{ '★'.repeat(ticket.rating) }}<span class="off">{{ '★'.repeat(5 - ticket.rating) }}</span></span>
+              Customer rating@if (ticket.ratingComment) {: “{{ ticket.ratingComment }}”}</p>
+          }
         </div>
         <div class="split">
           <section class="panel stack">
@@ -55,6 +59,11 @@ import { AiPanel } from './ai-panel';
         </div>
       }
     </div>
+  `,
+  styles: `
+    .rated { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin-top: 6px; color: var(--text-2); }
+    .rated .stars { color: #e3a008; letter-spacing: 1px; }
+    .rated .off { color: var(--line-strong); }
   `,
 })
 export class TicketWorkspace {

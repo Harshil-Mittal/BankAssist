@@ -25,6 +25,8 @@ export class ApiService {
   changeStatus = (id: string, status: ApplicationStatus, remarks: string | null) =>
     this.post<ApplicationDetail>(`applications/${id}/status`, { status, remarks });
 
+  withdrawApplication = (id: string, reason: string | null) => this.post<ApplicationDetail>(`applications/${id}/withdraw`, { reason });
+
   uploadDocument(applicationId: string, type: KycDocumentType, file: File): Promise<KycDocument> {
     const form = new FormData();
     form.append('type', type);
@@ -54,6 +56,8 @@ export class ApiService {
   reply = (ticketId: string, body: string) => this.post<TicketDetail>(`tickets/${ticketId}/replies`, { body });
   updateTicket = (ticketId: string, status: TicketStatus, priority: TicketPriority) =>
     this.put<TicketDetail>(`tickets/${ticketId}`, { status, priority });
+  rateTicket = (ticketId: string, rating: number, comment: string | null) =>
+    this.post<TicketDetail>(`tickets/${ticketId}/rating`, { rating, comment });
   analyzeTicket = (ticketId: string) => this.post<AiInsight>(`ai/tickets/${ticketId}/analyze`);
 
   createStaff = (staff: { fullName: string; email: string; password: string; role: Role }) => this.post<UserListItem>('users', staff);

@@ -17,6 +17,7 @@ import { NotificationService } from '../../core/notification.service';
 import { ToastService } from '../../core/toast.service';
 import { fileProblem } from '../../core/validators';
 import { LabelPipe, label } from '../../shared/label.pipe';
+import { maturityValue, monthlyInstalment } from '../../shared/estimate';
 import { LoadState } from '../../shared/load-state';
 import { PRODUCT_ICONS } from '../../shared/product-grid';
 
@@ -60,6 +61,18 @@ export class Apply {
       case 'FixedDeposit': return 'Deposit amount';
       default: return 'Loan amount';
     }
+  });
+  private readonly detailValues = toSignal(this.details.valueChanges, { initialValue: this.details.value });
+  /** A rough monthly payment or maturity value, shown while the amount and term are valid. */
+  protected readonly estimate = computed(() => {
+    const product = this.chosen();
+    const { requestedAmount: amount, tenureMonths: months } = this.detailValues();
+    if (!product || !this.needsTerm() || !amount || !months) return null;
+    const { requestedAmount, tenureMonths } = this.details.controls;
+    if (requestedAmount.invalid || tenureMonths.invalid) return null;
+    return product.type === 'PersonalLoan'
+      ? { label: 'Estimated monthly payment', value: monthlyInstalment(amount, product.interestRate, months), rate: product.interestRate }
+      : { label: 'Estimated value at maturity', value: maturityValue(amount, product.interestRate, months), rate: product.interestRate };
   });
   protected readonly returnUrl = computed(() => `/app/apply${this.product() ? `?product=${this.product()}` : ''}`);
 

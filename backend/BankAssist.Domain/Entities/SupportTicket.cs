@@ -23,6 +23,11 @@ public class SupportTicket : Entity
     public DateTime CreatedAt { get; init; }
     public DateTime UpdatedAt { get; private set; }
 
+    /// <summary>The customer's rating of how the request was handled, from 1 to 5. Only a resolved ticket can be rated.</summary>
+    public int? Rating { get; private set; }
+    public string? RatingComment { get; private set; }
+    public DateTime? RatedAt { get; private set; }
+
     public IReadOnlyCollection<TicketMessage> Messages => _messages;
     public IReadOnlyCollection<AiInsight> Insights => _insights;
 
@@ -48,6 +53,18 @@ public class SupportTicket : Entity
     {
         Status = status;
         UpdatedAt = now;
+    }
+
+    /// <summary>Records the customer's rating. Rating again replaces the earlier one.</summary>
+    public void Rate(int rating, string? comment, DateTime now)
+    {
+        if (Status != TicketStatus.Resolved)
+            throw new DomainRuleException("You can rate a request once it is resolved.");
+        if (rating is < 1 or > 5)
+            throw new DomainRuleException("The rating must be from 1 to 5.");
+        Rating = rating;
+        RatingComment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+        RatedAt = now;
     }
 
     public void AddInsight(AiInsight insight) => _insights.Add(insight);

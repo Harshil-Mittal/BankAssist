@@ -121,6 +121,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(t => t.Subject).HasMaxLength(150);
             e.Property(t => t.Description).HasMaxLength(4000);
             e.Property(t => t.AssignedAgentName).HasMaxLength(100);
+            e.Property(t => t.RatingComment).HasMaxLength(1000);
             e.HasOne(t => t.Customer).WithMany().HasForeignKey(t => t.CustomerId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(t => t.Application).WithMany().HasForeignKey(t => t.ApplicationId).OnDelete(DeleteBehavior.Restrict);
             e.HasMany(t => t.Messages).WithOne().HasForeignKey(m => m.TicketId);

@@ -97,4 +97,35 @@ public class ApplicationFlowTests(ApiFactory api)
         moved.Count(r => r.IsSuccessStatusCode).Should().Be(1);
         (await agent.GetAsync<ApplicationDetailDto>($"/api/v1/applications/{id}")).History.Should().HaveCount(2);
     }
+
+    [Fact]
+    public async Task A_customer_can_withdraw_an_application_and_then_apply_again()
+    {
+        var customer = await api.CustomerAsync();
+        var application = await customer.ApplyAsync();
+        application.CanWithdraw.Should().BeTrue();
+
+        var withdrawn = await customer.PostAsync<ApplicationDetailDto>(
+            $"/api/v1/applications/{application.Id}/withdraw", new WithdrawApplicationRequest("Changed my mind"));
+
+        withdrawn.Status.Should().Be(ApplicationStatus.Withdrawn);
+        withdrawn.CanWithdraw.Should().BeFalse();
+        withdrawn.History.Last().Remarks.Should().Be("Changed my mind");
+        (await customer.SendJsonAsync($"/api/v1/applications/{application.Id}/withdraw", new { }))
+            .StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await customer.SendJsonAsync("/api/v1/applications", await customer.ApplicationRequestAsync()))
+            .StatusCode.Should().Be(HttpStatusCode.Created, "a withdrawn application does not block a new one");
+        (await customer.GetAsync<PagedResult<NotificationDto>>("/api/v1/notifications")).Items
+            .Should().Contain(n => n.Title == "Application withdrawn");
+    }
+
+    [Fact]
+    public async Task Only_the_owner_can_withdraw_an_application()
+    {
+        var application = await (await api.CustomerAsync()).ApplyAsync();
+        (await (await api.CustomerAsync(name: "Meera Joshi")).SendJsonAsync($"/api/v1/applications/{application.Id}/withdraw", new { }))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await (await api.AgentAsync()).SendJsonAsync($"/api/v1/applications/{application.Id}/withdraw", new { }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
 }

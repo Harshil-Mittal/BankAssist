@@ -37,6 +37,7 @@ public class ProductApplicationTests
     {
         var application = Submit();
         if (status == ApplicationStatus.Submitted) return application;
+        if (status == ApplicationStatus.Withdrawn) { application.Withdraw(Guid.NewGuid(), "Ravi Kumar", null, Now); return application; }
         Move(application, ApplicationStatus.UnderReview);
         if (status == ApplicationStatus.UnderReview) return application;
         if (status == ApplicationStatus.Rejected) { Move(application, status, "No"); return application; }
@@ -155,4 +156,30 @@ public class ProductApplicationTests
 
     [Fact]
     public void Only_the_masked_pan_is_kept() => NewCustomer().PanMasked.Should().Be("XXXXX4321X");
+
+    [Theory]
+    [InlineData(ApplicationStatus.Submitted)]
+    [InlineData(ApplicationStatus.UnderReview)]
+    [InlineData(ApplicationStatus.KycVerified)]
+    public void An_undecided_application_can_be_withdrawn(ApplicationStatus status)
+    {
+        var application = InStatus(status);
+        application.Withdraw(Guid.NewGuid(), "Ravi Kumar", "  Found a better rate  ", Now.AddHours(1));
+
+        application.Status.Should().Be(ApplicationStatus.Withdrawn);
+        application.IsClosed.Should().BeTrue();
+        application.AllowedTransitions.Should().BeEmpty();
+        application.History.Last().Should().BeEquivalentTo(new { FromStatus = status, ToStatus = ApplicationStatus.Withdrawn, Remarks = "Found a better rate" });
+    }
+
+    [Theory]
+    [InlineData(ApplicationStatus.Approved)]
+    [InlineData(ApplicationStatus.Rejected)]
+    [InlineData(ApplicationStatus.Withdrawn)]
+    public void A_decided_or_withdrawn_application_cannot_be_withdrawn(ApplicationStatus status) =>
+        FluentActions.Invoking(() => InStatus(status).Withdraw(Guid.NewGuid(), "Ravi Kumar", null, Now)).Should().Throw<DomainRuleException>();
+
+    [Fact]
+    public void Staff_cannot_move_an_application_to_withdrawn() =>
+        FluentActions.Invoking(() => Move(InStatus(ApplicationStatus.Submitted), ApplicationStatus.Withdrawn)).Should().Throw<DomainRuleException>();
 }

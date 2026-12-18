@@ -18,6 +18,10 @@
       <button matIconButton class="menu-button" type="button" aria-label="Menu" [matMenuTriggerFor]="navMenu"><mat-icon>menu</mat-icon></button>
       <mat-menu #navMenu="matMenu">
         @for (link of links(); track link.path) { <a mat-menu-item [routerLink]="link.path"><mat-icon>{{ link.icon }}</mat-icon>{{ link.text }}</a> }
+        @if (!auth.user()) {
+          <a mat-menu-item routerLink="/login"><mat-icon>login</mat-icon>Sign in</a>
+          <a mat-menu-item routerLink="/register"><mat-icon>person_add</mat-icon>Open an account</a>
+        }
       </mat-menu>
 
       <a class="brand" [class.mobile-only]="auth.user()" [routerLink]="auth.home"><img src="favicon.svg" alt="" width="28" height="28"> BankAssist</a>
@@ -48,7 +52,7 @@
         </mat-menu>
       } @else {
         <a matButton class="plain" routerLink="/login">Sign in</a>
-        <a matButton="filled" routerLink="/register">Open an account</a>
+        <a matButton="filled" class="join" routerLink="/register"><span class="long">Open an account</span><span class="short">Sign up</span></a>
       }
     </div>
   </header>

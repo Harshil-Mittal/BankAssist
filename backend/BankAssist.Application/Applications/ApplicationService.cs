@@ -29,7 +29,7 @@ public sealed class ApplicationService(
         // A filtered unique index enforces the same rule if two requests arrive together.
         var hasOpen = await db.Applications.AnyAsync(a =>
             a.CustomerId == customer.Id && a.ProductId == product.Id &&
-            a.Status != ApplicationStatus.Approved && a.Status != ApplicationStatus.Rejected, ct);
+            a.Status != ApplicationStatus.Approved && a.Status != ApplicationStatus.Rejected && a.Status != ApplicationStatus.Withdrawn, ct);
         if (hasOpen) throw new ConflictException("You already have an application in progress for this product.");
 
         var now = time.UtcNow();
@@ -91,6 +91,21 @@ public sealed class ApplicationService(
         return ToDetail(application);
     }
 
+    public async Task<ApplicationDetailDto> WithdrawAsync(Guid id, WithdrawApplicationRequest request, CancellationToken ct)
+    {
+        var application = await db.Applications.FindVisibleAsync(id, user, ct);
+        application.Withdraw(user.Id, user.Name, request.Reason, time.UtcNow());
+
+        await notifications.InAppAndEmailAsync(application.Customer, NotificationTopic.Applications, "Application withdrawn",
+            $"You withdrew your {application.Product.Name} application ({application.Reference}). You can apply again at any time.",
+            LinkTo(application), ct);
+        audit.Record(AuditActions.ApplicationWithdrawn,
+            $"Withdrew {application.Reference}" + (string.IsNullOrWhiteSpace(request.Reason) ? "" : $": {request.Reason.Trim()}"),
+            "Application", application.Id);
+        await db.SaveChangesAsync(ct);
+        return ToDetail(application);
+    }
+
     internal static string LinkTo(ProductApplication application) => $"/app/applications/{application.Id}";
 
     private static (string Title, string Message) Describe(ProductApplication a, string? remarks)
@@ -128,7 +143,7 @@ public sealed class ApplicationService(
         return new ApplicationDetailDto(
             a.Id, a.Reference, a.ProductId, a.Product.Name, a.Product.Type, a.Status,
             a.RequestedAmount, a.TenureMonths, a.AnnualIncome, a.EmploymentType, a.Purpose,
-            a.CreatedAt, a.UpdatedAt, a.AcceptsDocuments,
+            a.CreatedAt, a.UpdatedAt, a.AcceptsDocuments, !user.IsStaff && a.CanWithdraw,
             [.. a.MissingDocuments],
             user.IsStaff ? a.AllowedTransitions : [],
             [.. a.Documents.OrderBy(d => d.Type).Select(KycDocumentDto.From)],

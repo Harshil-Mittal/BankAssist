@@ -14,3 +14,10 @@ form { padding-top: 8px; }
 .error { color: var(--bad); }
 .row { margin-top: 16px; }
 .notice { margin-top: 16px; }
+
+.estimate {
+  display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line);
+  mat-icon { color: var(--brand); flex: none; }
+  strong { font-variant-numeric: tabular-nums; }
+  .muted { display: block; font-size: .82rem; }
+}
