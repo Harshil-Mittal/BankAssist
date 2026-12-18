@@ -10,8 +10,6 @@ A customer banking app with AI help on both sides. An admin chooses where the AI
 
 ## Demo videos
 
-One walkthrough for each role, recorded at 1920x1080 with sample data. Click a picture to play.
-
 | Customer (5:13) | Agent (2:11) | Administrator (2:06) |
 |---|---|---|
 | [![Customer demo](docs/videos/customer.jpg)](docs/videos/customer.mp4) | [![Agent demo](docs/videos/agent.jpg)](docs/videos/agent.mp4) | [![Administrator demo](docs/videos/admin.jpg)](docs/videos/admin.mp4) |
@@ -157,13 +155,51 @@ docs/                         architecture, deployment, demo, samples, screensho
 
 ## Screenshots
 
-| | |
-|---|---|
-| **AI assistant for tickets**<br>![AI panel](docs/screenshots/ai-panel.png) | **Application review with an AI assessment**<br>![Review](docs/screenshots/review.png) |
-| **Ask BankAssist chat**<br>![Ask BankAssist](docs/screenshots/help-chat.png) | **AI provider settings**<br>![Settings](docs/screenshots/settings.png) |
-| **Application status**<br>![Application](docs/screenshots/application.png) | **Apply wizard with the EMI estimate**<br>![Apply](docs/screenshots/apply-wizard.png) |
-| **EMI and maturity calculator**<br>![Calculator](docs/screenshots/calculator.png) | **Rating a resolved request**<br>![Rating](docs/screenshots/rating.png) |
-| **Analytics**<br>![Analytics](docs/screenshots/analytics.png) | **Audit log with CSV export**<br>![Audit log](docs/screenshots/audit.png) |
-| **Notifications**<br>![Notifications](docs/screenshots/notifications.png) | **Product management**<br>![Products](docs/screenshots/admin-products.png) |
+### AI assistant for tickets
 
-<img src="docs/screenshots/mobile.png" alt="Application page on a phone" width="260">
+![AI panel](docs/screenshots/ai-panel.png)
+
+### Application review with an AI assessment
+
+![Review](docs/screenshots/review.png)
+
+### Ask BankAssist chat
+
+![Ask BankAssist](docs/screenshots/help-chat.png)
+
+### AI provider settings
+
+![Settings](docs/screenshots/settings.png)
+
+### Application status
+
+![Application](docs/screenshots/application.png)
+
+### Apply wizard with the EMI estimate
+
+![Apply](docs/screenshots/apply-wizard.png)
+
+### EMI and maturity calculator
+
+![Calculator](docs/screenshots/calculator.png)
+
+### Rating a resolved request
+
+![Rating](docs/screenshots/rating.png)
+
+### Analytics
+
+![Analytics](docs/screenshots/analytics.png)
+
+### Audit log with CSV export
+
+![Audit log](docs/screenshots/audit.png)
+
+### Notifications
+
+![Notifications](docs/screenshots/notifications.png)
+
+### Product management
+
+![Products](docs/screenshots/admin-products.png)
+
