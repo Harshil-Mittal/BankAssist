@@ -8,6 +8,17 @@ A customer banking app with an AI assistant for support agents. Customers apply 
 
 ![Home page](docs/screenshots/home.png)
 
+## Demo videos
+
+One walkthrough for each role, recorded at 1920x1080 with sample data. Click a picture to play.
+
+| Customer (2:45) | Agent (1:38) | Administrator (1:29) |
+|---|---|---|
+| [![Customer demo](docs/videos/customer.jpg)](docs/videos/customer.mp4) | [![Agent demo](docs/videos/agent.jpg)](docs/videos/agent.mp4) | [![Administrator demo](docs/videos/admin.jpg)](docs/videos/admin.mp4) |
+| Opens an account, completes the profile, applies for a personal loan with KYC documents, asks support a question, then sees the approval, the notifications and the agent's reply. | Starts the review, verifies each document, confirms KYC and approves. Then opens the ticket, runs the AI assistant, uses the suggested reply and resolves the ticket. | Adds a product and changes its rate, adds a staff member, then deactivates and reactivates the account. |
+
+The agent video was recorded with `Ai__Provider=Fake`, so the AI panel shows the built-in sample result.
+
 ## Features
 
 | Customer | Agent | Admin |
@@ -133,7 +144,7 @@ frontend/src/app/
   pages/                      public, customer, staff and admin pages
   shared/                     reusable components
 deploy/                       CloudFormation template and scripts
-docs/                         architecture, deployment, demo, samples, screenshots
+docs/                         architecture, deployment, demo, samples, screenshots, videos
 ```
 
 ## Screenshots
