@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="BankAssist.Api/BankAssist.Api.csproj" />
+  <Project Path="BankAssist.Application/BankAssist.Application.csproj" />
+  <Project Path="BankAssist.Domain/BankAssist.Domain.csproj" />
+  <Project Path="BankAssist.Infrastructure/BankAssist.Infrastructure.csproj" />
+  <Project Path="BankAssist.Tests/BankAssist.Tests.csproj" />
+</Solution>
